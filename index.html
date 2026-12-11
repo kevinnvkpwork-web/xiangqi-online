@@ -1,0 +1,4601 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>中國象棋 · 線上雙人對戰</title>
+<meta property="og:title" content="中國象棋 · 線上雙人對戰">
+<meta property="og:description" content="免註冊、貼上連結即開即玩！繁體中文中國象棋雙人線上對戰，支援費雪加秒計時、線上在線燈號、悔棋／提和／再來一局換色與雙模式推演。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23eed9ab' stroke='%23a8231f' stroke-width='6'/><text y='68' x='50' text-anchor='middle' font-size='58' font-family='serif' fill='%23a8231f'>帥</text></svg>">
+<style>
+/* 中國象棋 · 線上雙人對戰（v11 完整單檔版，無任何外部 CSS/字型/圖片依賴） */
+
+:root {
+  --ink: #15110e;
+  --ink-2: #1e1813;
+  --ink-3: #2a221b;
+  --panel: rgba(255, 249, 238, 0.055);
+  --panel-line: rgba(226, 196, 140, 0.16);
+  --gold: #d9a441;
+  --gold-soft: #e8c583;
+  --red: #d4483b;
+  --red-soft: #ef7c6c;
+  --green: #6ec08a;
+  --teal: #2dd4bf;
+  --amber: #f59e0b;
+  --text: #f0e7d8;
+  --muted: #a4947d;
+  --radius: 14px;
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(1100px 620px at 18% -8%, #34281e 0%, transparent 62%),
+    radial-gradient(900px 560px at 108% 108%, #2c211a 0%, transparent 58%),
+    linear-gradient(160deg, var(--ink) 0%, var(--ink-2) 55%, #120e0b 100%);
+  color: var(--text);
+  font-family: "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+.app {
+  position: relative;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px 20px 64px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+/* ---------- 頂部 ---------- */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seal {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #c6362e, #94211c);
+  color: #ffe9c9;
+  font-family: "DFKai-SB", "BiauKai", "Kaiti TC", "PMingLiU", serif;
+  font-size: 26px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(180, 40, 30, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.titles h1 {
+  margin: 0;
+  font-family: "DFKai-SB", "BiauKai", "Kaiti TC", "PMingLiU", serif;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 5px;
+  background: linear-gradient(120deg, #f4e2bd, var(--gold) 60%, #b6812c);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.titles p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+}
+
+.badge-count {
+  display: inline-block;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+}
+.badge-count.has-err {
+  background: rgba(212, 72, 59, 0.85);
+  color: #fff;
+}
+.badge-count.has-warn {
+  background: rgba(245, 158, 11, 0.88);
+  color: #1b1206;
+  font-weight: 700;
+}
+
+/* ---------- 系統警示橫幅 ---------- */
+.alert-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.sys-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  flex-wrap: wrap;
+}
+.sys-banner.on { display: flex; }
+.sys-banner.setup {
+  background: rgba(217, 164, 65, 0.12);
+  border: 1px solid rgba(217, 164, 65, 0.42);
+  color: var(--gold-soft);
+}
+.sys-banner.err {
+  background: rgba(212, 72, 59, 0.16);
+  border: 1px solid rgba(212, 72, 59, 0.55);
+  color: #ffd0ca;
+}
+.sys-banner.warn {
+  background: rgba(245, 158, 11, 0.13);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+.sys-banner.sync {
+  background: rgba(45, 212, 191, 0.14);
+  border: 1px solid rgba(45, 212, 191, 0.5);
+  color: #99f6e4;
+}
+
+/* ---------- 主體布局 ---------- */
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 338px;
+  gap: 22px;
+  align-items: start;
+}
+
+.board-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+#boardWrap {
+  width: 100%;
+  height: min(74vh, 640px);
+  min-height: 360px;
+  display: grid;
+  place-items: center;
+}
+
+#board {
+  border-radius: 10px;
+  box-shadow: var(--shadow), 0 0 0 1px rgba(226, 196, 140, 0.18);
+  touch-action: manipulation;
+  transition: box-shadow 0.2s ease;
+}
+
+#board.sandbox {
+  box-shadow: 0 0 0 3px var(--teal), 0 0 22px rgba(45, 212, 191, 0.35), var(--shadow);
+}
+
+/* 推演模式橫幅與備用區 */
+.sandbox-banner {
+  display: none;
+  width: 100%;
+  max-width: 580px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: rgba(45, 212, 191, 0.10);
+  border: 1px solid rgba(45, 212, 191, 0.45);
+  flex-direction: column;
+  gap: 8px;
+}
+.sandbox-banner.on { display: flex; }
+
+.sandbox-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sandbox-tag {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--teal);
+  letter-spacing: 0.5px;
+}
+
+.sandbox-controls {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.sandbox-controls .seg {
+  flex: none;
+  min-width: 164px;
+}
+
+.reserve-tray {
+  display: none;
+  width: 100%;
+  max-width: 580px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px dashed rgba(45, 212, 191, 0.42);
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.reserve-tray.on { display: flex; }
+.reserve-label {
+  font-size: 11.5px;
+  color: var(--muted);
+  flex: none;
+}
+.reserve-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex: 1;
+}
+.reserve-piece {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(122, 80, 34, 0.75);
+  background: linear-gradient(150deg, #f6e7c8, #d9bb8b);
+  font-family: "DFKai-SB", "BiauKai", "Kaiti TC", "PMingLiU", serif;
+  font-size: 15px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s, box-shadow 0.14s;
+}
+.reserve-piece.r { color: #a8231f; }
+.reserve-piece.b { color: #26333f; }
+.reserve-piece:hover { transform: translateY(-1px); }
+.reserve-piece.selected {
+  box-shadow: 0 0 0 2px var(--teal), 0 0 10px rgba(45, 212, 191, 0.65);
+  transform: scale(1.08);
+}
+
+/* 覆盤控制列 */
+.replay-bar {
+  display: none;
+  width: 100%;
+  max-width: 560px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--panel-line);
+}
+.replay-bar.on { display: flex; }
+.replay-btn {
+  border: 1px solid rgba(226, 196, 140, 0.2);
+  background: rgba(255, 250, 240, 0.05);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 4px 11px;
+  font-size: 12.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  cursor: pointer;
+}
+.replay-btn:hover:not(:disabled) {
+  background: rgba(217, 164, 65, 0.18);
+  border-color: rgba(217, 164, 65, 0.45);
+}
+.replay-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.replay-step {
+  font-size: 12px;
+  color: var(--gold-soft);
+  min-width: 82px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 請求通知橫幅（悔棋／提和） */
+.req-banner {
+  display: none;
+  width: 100%;
+  max-width: 560px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(217, 164, 65, 0.12);
+  border: 1px solid rgba(217, 164, 65, 0.45);
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.req-banner.on { display: flex; }
+
+/* 狀態條 */
+.statusbar {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  backdrop-filter: blur(6px);
+}
+
+.turn-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
+}
+.turn-dot.red { background: var(--red); box-shadow: 0 0 10px var(--red), 0 0 0 3px rgba(212, 72, 59, 0.16); }
+.turn-dot.black { background: #cfd6dd; box-shadow: 0 0 10px rgba(207, 214, 221, 0.7), 0 0 0 3px rgba(207, 214, 221, 0.14); }
+
+#turnText { font-size: 14px; font-weight: 600; flex: none; }
+
+.status {
+  font-size: 13px;
+  color: var(--muted);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.status.check { color: var(--red-soft); font-weight: 600; }
+.status.hint { color: var(--gold-soft); font-weight: 600; }
+.status.over { color: var(--green); font-weight: 600; }
+.status.sandbox { color: var(--teal); font-weight: 600; }
+
+/* ---------- 側欄 ---------- */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: var(--radius);
+  padding: 15px 16px;
+  backdrop-filter: blur(6px);
+}
+
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.card h2 em {
+  font-style: normal;
+  color: var(--gold-soft);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.row:last-child { margin-bottom: 0; }
+.row > label {
+  font-size: 12px;
+  color: var(--muted);
+  width: 42px;
+  flex: none;
+}
+
+/* 分段控件 */
+.seg {
+  display: flex;
+  flex: 1;
+  padding: 3px;
+  gap: 3px;
+  background: rgba(0, 0, 0, 0.24);
+  border-radius: 9px;
+  border: 1px solid rgba(226, 196, 140, 0.09);
+}
+.seg button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-family: inherit;
+  padding: 6px 4px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: 0.16s;
+}
+.seg button:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+.seg button.active {
+  background: linear-gradient(145deg, rgba(217, 164, 65, 0.92), rgba(176, 124, 40, 0.92));
+  color: #2b1d08;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(217, 164, 65, 0.24);
+}
+
+/* 按鈕 */
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(226, 196, 140, 0.18);
+  background: rgba(255, 250, 240, 0.045);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.16s;
+}
+.btn.sm {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+.btn:hover:not(:disabled) {
+  background: rgba(217, 164, 65, 0.16);
+  border-color: rgba(217, 164, 65, 0.45);
+  transform: translateY(-1px);
+}
+.btn:active:not(:disabled) { transform: translateY(0); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn.primary {
+  background: linear-gradient(145deg, #c6362e, #9c241e);
+  border-color: rgba(255, 180, 160, 0.28);
+  font-weight: 600;
+}
+.btn.primary:hover:not(:disabled) { background: linear-gradient(145deg, #d64036, #ab2a22); }
+.btn.active { border-color: var(--gold); color: var(--gold-soft); }
+.btn.teal { border-color: rgba(45, 212, 191, 0.55); color: var(--teal); background: rgba(45, 212, 191, 0.10); }
+.btn.off { opacity: 0.5; }
+
+.mini-toggle {
+  border: 1px solid rgba(226, 196, 140, 0.22);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--gold-soft);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.mini-toggle:hover { border-color: var(--gold); }
+
+/* ---------- 線上房間與在線名牌 ---------- */
+.online-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.25);
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--panel-line);
+  margin-bottom: 10px;
+}
+.net-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #7d7366;
+  flex: none;
+}
+.net-dot.wait { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.net-dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.net-dot.err { background: var(--red); }
+
+.room-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(217, 164, 65, 0.10);
+  border: 1px dashed rgba(217, 164, 65, 0.45);
+  border-radius: 9px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+}
+.room-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--gold-soft);
+  user-select: all;
+}
+.join-row, .invite-row {
+  display: flex;
+  gap: 6px;
+}
+.invite-row { margin-bottom: 10px; }
+.join-input, .invite-input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--panel-line);
+  border-radius: 9px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  outline: none;
+}
+.join-input {
+  font-size: 14px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.join-input:focus, .invite-input:focus { border-color: var(--gold); }
+.join-input::placeholder {
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12.5px;
+}
+
+.players-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.player-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--panel-line);
+  font-size: 12px;
+}
+.player-badge.me {
+  border-color: rgba(217, 164, 65, 0.55);
+  background: rgba(217, 164, 65, 0.08);
+}
+.p-name { font-weight: 600; }
+.p-state { font-size: 11px; color: var(--muted); margin-left: auto; }
+.p-state.on { color: var(--green); }
+.p-state.off { color: var(--red-soft); }
+
+.lobby-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: rgba(164, 148, 125, 0.78);
+}
+
+/* 計時與吃子 */
+.clocks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+.clock {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.22);
+  text-align: center;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  border: 1px solid transparent;
+}
+.clock span { display: block; font-size: 11px; color: var(--muted); }
+.clock b { font-size: 16px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.clock.red b { color: var(--red-soft); }
+.clock.black b { color: #d3dae1; }
+.clock.active.red {
+  border-color: rgba(212, 72, 59, 0.75);
+  background: rgba(212, 72, 59, 0.16);
+  box-shadow: 0 0 14px rgba(212, 72, 59, 0.25);
+}
+.clock.active.black {
+  border-color: rgba(232, 197, 131, 0.7);
+  background: rgba(232, 197, 131, 0.12);
+  box-shadow: 0 0 14px rgba(232, 197, 131, 0.2);
+}
+.clock.low b {
+  color: var(--red-soft);
+  animation: clockPulse 0.8s ease-in-out infinite;
+}
+.clock-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 10px;
+  text-align: center;
+}
+@keyframes clockPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.cap-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  margin-bottom: 6px;
+}
+.cap-line:last-child { margin-bottom: 0; }
+.cap-line > i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  width: 34px;
+  flex: none;
+}
+.cap-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.cap-piece {
+  width: 22px; height: 22px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  font-family: "DFKai-SB", "BiauKai", "Kaiti TC", "PMingLiU", serif;
+  font-size: 13px;
+  font-weight: 700;
+  background: linear-gradient(150deg, #f6e7c8, #d9bb8b);
+}
+.cap-piece.r { color: #a8231f; }
+.cap-piece.b { color: #26333f; }
+.cap-empty { color: rgba(164, 148, 125, 0.5); font-size: 12px; }
+
+/* 棋譜 */
+#moveList {
+  max-height: 214px;
+  overflow-y: auto;
+  font-size: 13px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(217, 164, 65, 0.35) transparent;
+}
+#moveList::-webkit-scrollbar { width: 5px; }
+#moveList::-webkit-scrollbar-thumb { background: rgba(217, 164, 65, 0.35); border-radius: 3px; }
+.move-row {
+  display: grid;
+  grid-template-columns: 30px 1fr 1fr;
+  padding: 4px 2px;
+  border-radius: 5px;
+}
+.move-row:nth-child(odd) { background: rgba(255, 255, 255, 0.028); }
+.mv-no { color: rgba(164, 148, 125, 0.65); font-size: 12px; }
+.mv {
+  font-family: "DFKai-SB", "BiauKai", "Kaiti TC", "PMingLiU", serif;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+.mv.clickable { cursor: pointer; }
+.mv.clickable:hover { text-decoration: underline; }
+.mv.red { color: var(--red-soft); }
+.mv.black { color: #cfd6dd; }
+.mv.current { text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
+#moveList:empty::after {
+  content: "尚未落子";
+  color: rgba(164, 148, 125, 0.5);
+  font-size: 12px;
+}
+
+/* ---------- 彈窗 ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: none;
+  place-items: center;
+  background: rgba(10, 8, 6, 0.68);
+  backdrop-filter: blur(5px);
+  z-index: 30;
+}
+.overlay.on { display: grid; animation: fade 0.25s ease; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+.dialog {
+  width: min(90vw, 370px);
+  padding: 28px 26px 22px;
+  border-radius: 18px;
+  text-align: center;
+  background: linear-gradient(160deg, #2b2119, #1d1712);
+  border: 1px solid rgba(226, 196, 140, 0.26);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.6);
+  animation: pop 0.28s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+@keyframes pop { from { transform: scale(0.9) translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.dialog .mark {
+  width: 58px; height: 58px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-family: "DFKai-SB", "BiauKai", "Kaiti TC", "PMingLiU", serif;
+  font-size: 30px;
+  background: linear-gradient(145deg, #d9a441, #a97b26);
+  color: #2b1d08;
+}
+.dialog h3 { margin: 0 0 8px; font-size: 22px; letter-spacing: 3px; }
+.dialog p { margin: 0 0 20px; font-size: 13px; color: var(--muted); }
+.dialog .actions { grid-template-columns: 1fr 1fr; }
+
+/* ---------- 除錯日誌抽屜（DebugLog） ---------- */
+#debugDrawer {
+  display: none;
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  max-width: 1216px;
+  margin: 0 auto;
+  height: min(46vh, 380px);
+  z-index: 40;
+  background: rgba(16, 13, 10, 0.96);
+  border: 1px solid rgba(217, 164, 65, 0.35);
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+  flex-direction: column;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+}
+#debugDrawer.on { display: flex; }
+
+.dbg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid var(--panel-line);
+  flex-wrap: wrap;
+}
+.dbg-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--gold-soft);
+}
+.dbg-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dbg-select {
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  border: 1px solid var(--panel-line);
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  font-family: inherit;
+}
+.dbg-state {
+  padding: 6px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: #d6c8b2;
+  background: rgba(217, 164, 65, 0.07);
+  border-bottom: 1px solid var(--panel-line);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.dbg-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 6px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.dbg-row {
+  display: grid;
+  grid-template-columns: 84px 52px 76px 1fr;
+  gap: 8px;
+  padding: 3px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  word-break: break-word;
+}
+.dbg-row.ERROR { background: rgba(212, 72, 59, 0.14); color: #fecaca; }
+.dbg-row.WARN  { background: rgba(245, 158, 11, 0.10); color: #fde68a; }
+.dbg-row.INFO  { color: #e7dfd3; }
+.dbg-row.DEBUG { color: #9c8f7d; }
+.dbg-ts { opacity: 0.7; }
+.dbg-lvl { font-weight: 700; }
+.dbg-mod { color: var(--gold-soft); }
+.dbg-data { display: block; color: #93c5fd; font-size: 11px; margin-top: 2px; white-space: pre-wrap; }
+
+footer {
+  margin-top: 26px;
+  text-align: center;
+  font-size: 11.5px;
+  color: rgba(164, 148, 125, 0.58);
+}
+
+/* ---------- 響應式 ---------- */
+@media (max-width: 940px) {
+  .main { grid-template-columns: 1fr; }
+  .side { order: 2; }
+  #boardWrap { height: min(66vh, 560px); }
+  .cards-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+}
+
+@media (max-width: 620px) {
+  .app { padding: 14px 12px 54px; }
+  .titles h1 { font-size: 21px; letter-spacing: 3px; }
+  .cards-2 { grid-template-columns: 1fr; }
+  #boardWrap { height: 60vh; min-height: 320px; }
+  .row > label { width: 36px; }
+  .dbg-row { grid-template-columns: 70px 44px 66px 1fr; gap: 4px; font-size: 10.5px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <div class="seal">帥</div>
+      <div class="titles">
+        <h1>中國象棋 · 線上對戰</h1>
+        <p>XIANGQI ONLINE · 免註冊即開即玩 × 費雪加秒制</p>
+      </div>
+    </div>
+    <div class="header-tools">
+      <button class="btn sm" id="btnLeaveRoom" style="display:none">返回大廳</button>
+      <button class="btn sm" id="btnDebugToggle">除錯日誌 <span class="badge-count" id="debugBadge">0</span></button>
+    </div>
+  </header>
+
+  <!-- 系統級提示橫幅群 -->
+  <div class="alert-stack">
+    <div class="sys-banner setup" id="setupBanner">
+      <span>尚未填入真實 Firebase 設定（<code>FIREBASE_CONFIG</code> 仍為範例值）。請至 Firebase Console 建立專案並貼上設定；在此之前仍可使用「開啟推演」進行本機試擺。</span>
+    </div>
+    <div class="sys-banner err" id="consistencyBanner">
+      <span id="consistencyText">房間資料不一致，已鎖定落子。請重新整理或返回大廳開新局。</span>
+    </div>
+    <div class="sys-banner warn" id="offlineBanner">
+      <span id="offlineText">目前連線中斷或對手暫時離線…</span>
+    </div>
+    <div class="sys-banner sync" id="sandboxSyncBanner">
+      <span>對手已落子（輪到你了），點擊右側按鈕可退出推演並同步最新盤面。</span>
+      <button class="btn sm teal" id="btnSandboxSyncNow">同步最新盤面</button>
+    </div>
+  </div>
+
+  <div class="main">
+
+    <!-- 左側棋盤與狀態區 -->
+    <div class="board-area">
+
+      <!-- 雙子模式推演控制列（模組 D） -->
+      <div class="sandbox-banner" id="sandboxBanner">
+        <div class="sandbox-top">
+          <span class="sandbox-tag">推演模式（僅本機可見，絕不寫入資料庫）</span>
+          <div class="sandbox-controls">
+            <div class="seg" id="sandboxSubModeSel">
+              <button data-value="rules" class="active">依規輪流</button>
+              <button data-value="free">自由擺子</button>
+            </div>
+            <button class="btn sm" id="btnSandboxTurn" style="display:none">目前：輪紅走</button>
+            <button class="btn sm" id="btnSandboxRemove" style="display:none">移除選中子</button>
+            <button class="btn sm" id="btnSandboxStepBack" disabled>推演上一步</button>
+            <button class="btn sm" id="btnSandboxReset">重置回進入推演局面</button>
+            <button class="btn sm teal" id="btnSandboxExit">結束推演</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 自由擺子備用區（僅暫存移出棋子，切回依規輪流只驗證盤面 90 格） -->
+      <div class="reserve-tray" id="reserveTray">
+        <span class="reserve-label">備用區（點選後放回空位）：</span>
+        <div class="reserve-list" id="reserveList"></div>
+      </div>
+
+      <div id="boardWrap"><canvas id="board"></canvas></div>
+
+      <!-- 賽後覆盤控制列（模組 D.3，僅 status === 'finished' 顯示） -->
+      <div class="replay-bar" id="replayBar">
+        <button class="replay-btn" id="btnReplayFirst" title="回到開局">|&lt;</button>
+        <button class="replay-btn" id="btnReplayPrev" title="上一步">&lt;</button>
+        <span class="replay-step" id="replayStepText">第 0 / 0 手</span>
+        <button class="replay-btn" id="btnReplayNext" title="下一步">&gt;</button>
+        <button class="replay-btn" id="btnReplayLive" title="回到終局">&gt;|</button>
+      </div>
+
+      <!-- 進行中請求條（悔棋／提和，模組 F） -->
+      <div class="req-banner" id="reqBanner">
+        <span id="reqBannerText"></span>
+        <div style="display:flex;gap:6px">
+          <button class="btn sm primary" id="btnReqAccept" style="display:none">同意</button>
+          <button class="btn sm" id="btnReqReject" style="display:none">拒絕</button>
+          <button class="btn sm" id="btnReqCancel" style="display:none">取消請求</button>
+        </div>
+      </div>
+
+      <div class="statusbar">
+        <span class="turn-dot red" id="turnDot"></span>
+        <span id="turnText">大廳待機</span>
+        <span class="status" id="status">請建立新對局或輸入 6 碼房號加入。</span>
+      </div>
+    </div>
+
+    <!-- 右側功能面板 -->
+    <aside class="side">
+
+      <!-- 房間與連線卡片（模組 A） -->
+      <div class="card">
+        <h2>房間與連線 <em id="roleBadge">大廳</em></h2>
+
+        <div class="online-status">
+          <span class="net-dot wait" id="netDot"></span>
+          <span id="netText">初始化 Firebase 匿名登入中…</span>
+        </div>
+
+        <!-- 大廳模式 -->
+        <div id="lobbyBox">
+          <div class="row">
+            <label>計時</label>
+            <div class="seg" id="timeSel">
+              <button data-value="5+3">5+3</button>
+              <button data-value="10+5" class="active">10+5</button>
+              <button data-value="20+10">20+10</button>
+              <button data-value="none">無計時</button>
+            </div>
+          </div>
+          <button class="btn primary" id="btnCreateRoom" style="width:100%;margin-bottom:8px">建立新對局（執紅先行）</button>
+          <div class="join-row">
+            <input class="join-input" id="roomInput" maxlength="6" placeholder="輸入 6 碼房號">
+            <button class="btn" id="btnJoinRoom">加入</button>
+          </div>
+          <p class="lobby-note">
+            建議使用一般視窗遊玩，關閉全部無痕視窗後將無法恢復原席位；觀戰者過多可能佔用免費同時連線額度，建議僅分享給對弈雙方。
+          </p>
+        </div>
+
+        <!-- 房內模式 -->
+        <div id="roomInfoBox" style="display:none">
+          <div class="room-box">
+            <span style="font-size:12px;color:var(--muted)">房號</span>
+            <span class="room-code" id="roomCodeText">------</span>
+          </div>
+          <div class="invite-row">
+            <input class="invite-input" id="inviteUrlInput" readonly>
+            <button class="btn sm" id="btnCopyLink">複製連結</button>
+          </div>
+          <div class="players-bar">
+            <div class="player-badge" id="badgeRed">
+              <span class="turn-dot red"></span>
+              <span class="p-name">紅方</span>
+              <span class="p-state" id="presenceRed">離線</span>
+            </div>
+            <div class="player-badge" id="badgeBlack">
+              <span class="turn-dot black"></span>
+              <span class="p-name">黑方</span>
+              <span class="p-state" id="presenceBlack">等待中</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 對局操作卡片（模組 D / F） -->
+      <div class="card">
+        <h2>操作</h2>
+        <div class="actions">
+          <button class="btn" id="btnSandbox">開啟推演</button>
+          <button class="btn" id="btnFlip">翻轉棋盤</button>
+          <button class="btn" id="btnUndo" style="display:none">請求悔棋</button>
+          <button class="btn" id="btnDraw" style="display:none">提和</button>
+          <button class="btn" id="btnResign" style="display:none">認輸</button>
+          <button class="btn" id="btnSound"><span>音效開</span></button>
+          <button class="btn primary" id="btnRematch" style="display:none;grid-column: span 2">再來一局（互換紅黑）</button>
+        </div>
+      </div>
+
+      <!-- 計時、吃子與棋譜 -->
+      <div class="cards-2">
+        <div class="card">
+          <h2>計時與吃子</h2>
+          <div class="clocks">
+            <div class="clock red" id="clockRedBox"><span>紅方剩餘</span><b id="timeRed">10:00</b></div>
+            <div class="clock black" id="clockBlackBox"><span>黑方剩餘</span><b id="timeBlack">10:00</b></div>
+          </div>
+          <div class="clock-meta" id="clockMeta">10 分鐘 + 每步 5 秒</div>
+          <div class="cap-line"><i>紅損</i><div class="cap-row" id="capRed"></div></div>
+          <div class="cap-line"><i>黑損</i><div class="cap-row" id="capBlack"></div></div>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>棋譜 <em><span id="moveCount">0</span> 手</em></span>
+            <button class="mini-toggle" id="btnNotationWidth" title="切換黑方數字顯示格式">全形 ２</button>
+          </h2>
+          <div id="moveList"></div>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <footer>
+    繁體中文中國象棋線上對戰 · Firebase Spark 免信用卡架構（RTDB + Anonymous Auth + Hosting）
+  </footer>
+</div>
+
+<!-- 終局彈窗 -->
+<div class="overlay" id="overlay">
+  <div class="dialog">
+    <div class="mark">將</div>
+    <h3 id="overlayTitle">紅方勝</h3>
+    <p id="overlayText">絕殺，紅方獲勝！</p>
+    <div class="actions">
+      <button class="btn primary" id="btnOverlayRematch" style="display:none">再來一局</button>
+      <button class="btn" id="overlayClose">看看棋盤</button>
+    </div>
+  </div>
+</div>
+
+<!-- 認輸二次確認彈窗 -->
+<div class="overlay" id="confirmOverlay">
+  <div class="dialog">
+    <div class="mark">負</div>
+    <h3>確認認輸？</h3>
+    <p>認輸後將立即結束本局，勝負由對手取得。</p>
+    <div class="actions">
+      <button class="btn primary" id="btnConfirmResign">確認認輸</button>
+      <button class="btn" id="btnCancelResign">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 可收合除錯日誌面板（DebugLog） -->
+<div id="debugDrawer" aria-label="除錯日誌面板">
+  <div class="dbg-head">
+    <span class="dbg-title">除錯日誌 DebugLog（最多保留最新 500 筆，可匯出回饋問題）</span>
+    <div class="dbg-tools">
+      <select class="dbg-select" id="dbgLevelSel" title="過濾層級">
+        <option value="ALL">全部層級</option>
+        <option value="INFO">INFO+</option>
+        <option value="WARN">WARN+</option>
+        <option value="ERROR">僅 ERROR</option>
+      </select>
+      <select class="dbg-select" id="dbgModuleSel" title="過濾模組">
+        <option value="ALL">全部模組</option>
+        <option value="BOOT">BOOT</option>
+        <option value="AUTH">AUTH</option>
+        <option value="SYNC">SYNC</option>
+        <option value="PRESENCE">PRESENCE</option>
+        <option value="ROOM">ROOM</option>
+        <option value="TX">TX</option>
+        <option value="RULES">RULES</option>
+        <option value="TIMER">TIMER</option>
+        <option value="SANDBOX">SANDBOX</option>
+        <option value="UI">UI</option>
+      </select>
+      <button class="btn sm teal" id="btnDbgDiag" title="執行環境、連線與狀態自我檢查">自我診斷</button>
+      <button class="btn sm" id="btnDbgCopy">複製日誌</button>
+      <button class="btn sm" id="btnDbgDownload">下載 .log</button>
+      <button class="btn sm" id="btnDbgClear">清空</button>
+      <button class="btn sm" id="btnDbgClose">關閉</button>
+    </div>
+  </div>
+  <div class="dbg-state" id="dbgStateBar">載入中…</div>
+  <div class="dbg-list" id="dbgList"></div>
+</div>
+
+<script type="module">
+// 鎖定同一個經過確認之穩定版本號（不可混用不同版本或使用 latest）
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getDatabase, ref, onValue, runTransaction, set, remove, onDisconnect, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+
+// === MODULE_START: CONFIG ===
+/**
+ * Firebase Web App 設定（部署前請替換為 Firebase Console 複製之真實設定）。
+ * 注意：databaseURL 必須指向 asia-southeast1 的 Realtime Database 網址。
+ */
+const FIREBASE_CONFIG = {
+  apiKey: 'YOUR_API_KEY',
+  authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
+  databaseURL: 'https://YOUR_PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'YOUR_PROJECT_ID',
+  storageBucket: 'YOUR_PROJECT_ID.appspot.com',
+  messagingSenderId: 'YOUR_SENDER_ID',
+  appId: 'YOUR_APP_ID'
+};
+
+const TIME_CONTROLS = {
+  '5+3':   { initialMs: 5 * 60000,  incrementMs: 3000,  label: '5 分鐘 + 每步 3 秒（快棋）' },
+  '10+5':  { initialMs: 10 * 60000, incrementMs: 5000,  label: '10 分鐘 + 每步 5 秒（中盤預設）' },
+  '20+10': { initialMs: 20 * 60000, incrementMs: 10000, label: '20 分鐘 + 每步 10 秒（慢棋）' },
+  'none':  { initialMs: 0,          incrementMs: 0,     label: '無計時（休閒模式）' }
+};
+
+const ROOM_ID_CHARSET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const ROOM_ID_RE = /^[A-HJ-NP-Z2-9]{6}$/;
+
+function isConfigReady(cfg) {
+  return Boolean(
+    cfg &&
+    cfg.apiKey && !cfg.apiKey.startsWith('YOUR_') &&
+    cfg.databaseURL && !cfg.databaseURL.includes('YOUR_PROJECT_ID') &&
+    cfg.projectId && !cfg.projectId.startsWith('YOUR_')
+  );
+}
+// === MODULE_END: CONFIG ===
+
+// === MODULE_START: DEBUG_LOG ===
+/**
+ * 完整除錯日誌模組（Ring Buffer + 結構化模組分類 + Console 鏡像 + UI 抽屜匯出）
+ * 用途：追蹤匿名登入、.info/connected 與 serverTimeOffset 重連、Presence、Transaction 競態與棋規驗證。
+ */
+const DebugLog = (() => {
+  const MAX_LOGS = 500;
+  const LEVEL_ORDER = { DEBUG: 0, INFO: 1, WARN: 2, ERROR: 3 };
+  const entries = [];
+  const listeners = new Set();
+  let seq = 0;
+
+  function pad(n, w = 2) { return String(n).padStart(w, '0'); }
+  function formatTime(d) {
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
+  }
+
+  function safeSerialize(val) {
+    if (val === undefined) return undefined;
+    if (val === null) return null;
+    if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') return val;
+    const seen = new WeakSet();
+    try {
+      return JSON.stringify(val, (k, v) => {
+        if (v instanceof Error) {
+          return { name: v.name, code: v.code || undefined, message: v.message };
+        }
+        if (v instanceof Int8Array) {
+          return `Int8Array(${v.length})`;
+        }
+        if (typeof v === 'object' && v !== null) {
+          if (seen.has(v)) return '[Circular]';
+          seen.add(v);
+        }
+        return v;
+      });
+    } catch (e) {
+      return String(val);
+    }
+  }
+
+  function notify(entry) {
+    listeners.forEach((fn) => {
+      try { fn(entry); } catch (_) {}
+    });
+  }
+
+  function log(level, moduleName, event, message, data) {
+    const upper = LEVEL_ORDER[level] !== undefined ? level : 'INFO';
+    const entry = {
+      seq: ++seq,
+      ts: Date.now(),
+      timeStr: formatTime(new Date()),
+      level: upper,
+      module: String(moduleName || 'APP'),
+      event: String(event || 'LOG'),
+      message: String(message || ''),
+      dataText: data !== undefined ? safeSerialize(data) : ''
+    };
+    entries.push(entry);
+    if (entries.length > MAX_LOGS) entries.shift();
+
+    const prefix = `[XQ][${entry.timeStr}][${entry.level}][${entry.module}:${entry.event}] ${entry.message}`;
+    if (upper === 'ERROR') console.error(prefix, data !== undefined ? data : '');
+    else if (upper === 'WARN') console.warn(prefix, data !== undefined ? data : '');
+    else if (upper === 'DEBUG') console.debug(prefix, data !== undefined ? data : '');
+    else console.info(prefix, data !== undefined ? data : '');
+
+    notify(entry);
+    return entry;
+  }
+
+  function getEntries(filters = {}) {
+    const minLv = filters.level && LEVEL_ORDER[filters.level] !== undefined ? LEVEL_ORDER[filters.level] : 0;
+    const mod = filters.module && filters.module !== 'ALL' ? filters.module : null;
+    return entries.filter((e) => LEVEL_ORDER[e.level] >= minLv && (!mod || e.module === mod));
+  }
+
+  function getCounts() {
+    let errors = 0, warns = 0;
+    for (const e of entries) {
+      if (e.level === 'ERROR') errors++;
+      else if (e.level === 'WARN') warns++;
+    }
+    return { total: entries.length, errors, warns };
+  }
+
+  function clear() {
+    entries.length = 0;
+    notify(null);
+  }
+
+  function subscribe(fn) {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  }
+
+  function exportText(snapshotFn) {
+    const snap = typeof snapshotFn === 'function' ? snapshotFn() : {};
+    const header = [
+      '=== XIANGQI ONLINE v11 DEBUG LOG ===',
+      `ExportedAt: ${new Date().toISOString()}`,
+      `State: ${safeSerialize(snap) || '{}'}`,
+      `Entries: ${entries.length}`,
+      '-------------------------------------'
+    ];
+    const lines = entries.map((e) =>
+      `#${e.seq} ${e.timeStr} [${e.level}] [${e.module}:${e.event}] ${e.message}${e.dataText ? ' | ' + e.dataText : ''}`
+    );
+    return header.concat(lines).join('\n');
+  }
+
+  function bindGlobalErrorHandlers() {
+    if (typeof window === 'undefined') return;
+    window.addEventListener('error', (ev) => {
+      log('ERROR', 'BOOT', 'UNCAUGHT_ERROR', ev.message || '未捕捉錯誤', {
+        filename: ev.filename, lineno: ev.lineno, colno: ev.colno
+      });
+    });
+    window.addEventListener('unhandledrejection', (ev) => {
+      const reason = ev.reason instanceof Error
+        ? { name: ev.reason.name, message: ev.reason.message, stack: ev.reason.stack }
+        : ev.reason;
+      log('ERROR', 'BOOT', 'UNHANDLED_REJECTION', '未捕捉非同步 Promise 拒絕', reason);
+    });
+  }
+
+  return {
+    log,
+    debug: (m, e, msg, d) => log('DEBUG', m, e, msg, d),
+    info:  (m, e, msg, d) => log('INFO',  m, e, msg, d),
+    warn:  (m, e, msg, d) => log('WARN',  m, e, msg, d),
+    error: (m, e, msg, d) => log('ERROR', m, e, msg, d),
+    getEntries,
+    getCounts,
+    clear,
+    subscribe,
+    exportText,
+    bindGlobalErrorHandlers
+  };
+})();
+// === MODULE_END: DEBUG_LOG ===
+
+// === MODULE_START: XIANGQI ===
+/**
+ * 模組 C · 中國象棋規則、中文記譜與一致性驗證引擎（純函式）
+ * - 紅方：K 帥 / A 仕 / B 相 / R 俥 / N 傌 / C 炮 / P 兵（正數 1..7）
+ * - 黑方：k 將 / a 士 / b 象 / r 車 / n 馬 / c 包 / p 卒（負數 -1..-7，刻意使用「包」字）
+ */
+const Xiangqi = (() => {
+  const EMPTY = 0, KING = 1, ADVISOR = 2, ELEPHANT = 3, HORSE = 4, ROOK = 5, CANNON = 6, PAWN = 7;
+  const RED = 1, BLACK = -1;
+
+  const INITIAL_BOARD_STR = 'rnbakabnr..........c.....c.p.p.p.p.p..................P.P.P.P.P.C.....C..........RNBAKABNR';
+
+  const CHAR_TO_PIECE = {
+    '.': 0,
+    K: KING, A: ADVISOR, B: ELEPHANT, N: HORSE, R: ROOK, C: CANNON, P: PAWN,
+    k: -KING, a: -ADVISOR, b: -ELEPHANT, n: -HORSE, r: -ROOK, c: -CANNON, p: -PAWN
+  };
+  const PIECE_TO_CHAR = {
+    '0': '.',
+    '1': 'K', '2': 'A', '3': 'B', '4': 'N', '5': 'R', '6': 'C', '7': 'P',
+    '-1': 'k', '-2': 'a', '-3': 'b', '-4': 'n', '-5': 'r', '-6': 'c', '-7': 'p'
+  };
+
+  const GLYPH = {
+    1: ['帥', '將'],
+    2: ['仕', '士'],
+    3: ['相', '象'],
+    4: ['傌', '馬'],
+    5: ['俥', '車'],
+    6: ['炮', '包'],
+    7: ['兵', '卒']
+  };
+
+  const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  const FW_NUM = ['１', '２', '３', '４', '５', '６', '７', '８', '９'];
+
+  function row(s) { return (s / 9) | 0; }
+  function col(s) { return s % 9; }
+  function sq(r, c) { return r * 9 + c; }
+  function onBoard(r, c) { return r >= 0 && r < 10 && c >= 0 && c < 9; }
+  function sideOf(p) { return p > 0 ? RED : (p < 0 ? BLACK : 0); }
+  function typeOf(p) { return p < 0 ? -p : p; }
+  function pieceToChar(p) { return PIECE_TO_CHAR[String(p)] || '.'; }
+  function charToPiece(ch) { return CHAR_TO_PIECE[ch] !== undefined ? CHAR_TO_PIECE[ch] : 0; }
+
+  function inPalace(r, c, side) {
+    if (c < 3 || c > 5) return false;
+    return side === RED ? (r >= 7 && r <= 9) : (r >= 0 && r <= 2);
+  }
+  function ownHalf(r, side) { return side === RED ? r >= 5 : r <= 4; }
+  function crossedRiver(r, side) { return side === RED ? r <= 4 : r >= 5; }
+
+  function decodeBoard(str90) {
+    if (typeof str90 !== 'string' || str90.length !== 90) return null;
+    const board = new Int8Array(90);
+    for (let i = 0; i < 90; i++) {
+      const v = CHAR_TO_PIECE[str90.charAt(i)];
+      if (v === undefined) return null;
+      board[i] = v;
+    }
+    return board;
+  }
+
+  function encodeBoard(board) {
+    if (!board || board.length !== 90) return '';
+    let s = '';
+    for (let i = 0; i < 90; i++) s += PIECE_TO_CHAR[String(board[i])] || '.';
+    return s;
+  }
+
+  const START = decodeBoard(INITIAL_BOARD_STR);
+
+  /** 安全讀取並依數字鍵排序 RTDB moves，防止稀疏陣列變物件或遺失順序 */
+  function getSortedMoves(room) {
+    const raw = room && room.moves;
+    if (!raw) return [];
+    if (Array.isArray(raw)) {
+      const arr = [];
+      for (let i = 0; i < raw.length; i++) if (raw[i]) arr.push(raw[i]);
+      return arr;
+    }
+    if (typeof raw === 'object') {
+      return Object.keys(raw)
+        .filter((k) => /^[0-9]+$/.test(k))
+        .map(Number)
+        .sort((a, b) => a - b)
+        .map((k) => raw[k])
+        .filter(Boolean);
+    }
+    return [];
+  }
+
+  function mkMove(from, to) { return from * 90 + to; }
+  function moveFrom(m) { return (m / 90) | 0; }
+  function moveTo(m) { return m % 90; }
+
+  const HORSE_STEP = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+  const HORSE_LEG  = [[-1, 0], [-1, 0], [0, -1], [0, 1], [0, -1], [0, 1], [1, 0], [1, 0]];
+  const ELEPHANT_STEP = [[-2, -2], [-2, 2], [2, -2], [2, 2]];
+  const ADVISOR_STEP  = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  const ORTHO = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+  /** 生成某一方全部偽合法走法（嚴禁呼叫 inCheck） */
+  function genMoves(board, side, out = []) {
+    out.length = 0;
+    for (let from = 0; from < 90; from++) {
+      const p = board[from];
+      if (p === EMPTY || sideOf(p) !== side) continue;
+      const t = typeOf(p), r = row(from), c = col(from);
+
+      if (t === ROOK || t === CANNON) {
+        for (let d = 0; d < 4; d++) {
+          let nr = r + ORTHO[d][0], nc = c + ORTHO[d][1], jumped = false;
+          while (onBoard(nr, nc)) {
+            const to = sq(nr, nc), tp = board[to];
+            if (!jumped) {
+              if (tp === EMPTY) out.push(mkMove(from, to));
+              else if (t === ROOK) { if (sideOf(tp) !== side) out.push(mkMove(from, to)); break; }
+              else jumped = true;
+            } else if (tp !== EMPTY) {
+              if (sideOf(tp) !== side) out.push(mkMove(from, to));
+              break;
+            }
+            nr += ORTHO[d][0]; nc += ORTHO[d][1];
+          }
+        }
+      } else if (t === HORSE) {
+        for (let i = 0; i < 8; i++) {
+          const nr = r + HORSE_STEP[i][0], nc = c + HORSE_STEP[i][1];
+          if (!onBoard(nr, nc)) continue;
+          const lr = r + HORSE_LEG[i][0], lc = c + HORSE_LEG[i][1];
+          if (!onBoard(lr, lc) || board[sq(lr, lc)] !== EMPTY) continue;
+          const to = sq(nr, nc);
+          if (board[to] === EMPTY || sideOf(board[to]) !== side) out.push(mkMove(from, to));
+        }
+      } else if (t === ELEPHANT) {
+        for (let i = 0; i < 4; i++) {
+          const nr = r + ELEPHANT_STEP[i][0], nc = c + ELEPHANT_STEP[i][1];
+          if (!onBoard(nr, nc) || !ownHalf(nr, side)) continue;
+          const er = r + (ELEPHANT_STEP[i][0] / 2), ec = c + (ELEPHANT_STEP[i][1] / 2);
+          if (!onBoard(er, ec) || board[sq(er, ec)] !== EMPTY) continue;
+          const to = sq(nr, nc);
+          if (board[to] === EMPTY || sideOf(board[to]) !== side) out.push(mkMove(from, to));
+        }
+      } else if (t === ADVISOR) {
+        for (let i = 0; i < 4; i++) {
+          const nr = r + ADVISOR_STEP[i][0], nc = c + ADVISOR_STEP[i][1];
+          if (!onBoard(nr, nc) || !inPalace(nr, nc, side)) continue;
+          const to = sq(nr, nc);
+          if (board[to] === EMPTY || sideOf(board[to]) !== side) out.push(mkMove(from, to));
+        }
+      } else if (t === KING) {
+        for (let i = 0; i < 4; i++) {
+          const nr = r + ORTHO[i][0], nc = c + ORTHO[i][1];
+          if (!onBoard(nr, nc) || !inPalace(nr, nc, side)) continue;
+          const to = sq(nr, nc);
+          if (board[to] === EMPTY || sideOf(board[to]) !== side) out.push(mkMove(from, to));
+        }
+      } else if (t === PAWN) {
+        const fwd = side === RED ? -1 : 1;
+        const nr = r + fwd;
+        if (onBoard(nr, c)) {
+          const to = sq(nr, c);
+          if (board[to] === EMPTY || sideOf(board[to]) !== side) out.push(mkMove(from, to));
+        }
+        if (crossedRiver(r, side)) {
+          for (let dc = -1; dc <= 1; dc += 2) {
+            const nc = c + dc;
+            if (!onBoard(r, nc)) continue;
+            const to = sq(r, nc);
+            if (board[to] === EMPTY || sideOf(board[to]) !== side) out.push(mkMove(from, to));
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  function findKing(board, side) {
+    const target = side === RED ? KING : -KING;
+    for (let i = 0; i < 90; i++) if (board[i] === target) return i;
+    return -1;
+  }
+
+  function hasFlyingGeneral(board) {
+    const rk = findKing(board, RED), bk = findKing(board, BLACK);
+    if (rk < 0 || bk < 0) return false;
+    const rc = col(rk), bc = col(bk);
+    if (rc !== bc) return false;
+    const r1 = Math.min(row(rk), row(bk)) + 1, r2 = Math.max(row(rk), row(bk));
+    for (let r = r1; r < r2; r++) if (board[sq(r, rc)] !== EMPTY) return false;
+    return true;
+  }
+
+  /** 檢查 side 方帥／將是否被攻擊（含飛將） */
+  function inCheck(board, side) {
+    const k = findKing(board, side);
+    if (k < 0) return true;
+    const kr = row(k), kc = col(k);
+
+    for (let d = 0; d < 4; d++) {
+      let nr = kr + ORTHO[d][0], nc = kc + ORTHO[d][1], found = 0;
+      while (onBoard(nr, nc)) {
+        const p = board[sq(nr, nc)];
+        if (p !== EMPTY) {
+          const t = typeOf(p), enemy = sideOf(p) !== side;
+          if (found === 0) {
+            if (enemy && (t === ROOK || (t === KING && ORTHO[d][1] === 0))) return true;
+            found = 1;
+          } else {
+            if (enemy && t === CANNON) return true;
+            break;
+          }
+        }
+        nr += ORTHO[d][0]; nc += ORTHO[d][1];
+      }
+    }
+
+    for (let d = 0; d < 8; d++) {
+      const nr = kr + HORSE_STEP[d][0], nc = kc + HORSE_STEP[d][1];
+      if (!onBoard(nr, nc)) continue;
+      const p = board[sq(nr, nc)];
+      if (p === EMPTY || sideOf(p) === side || typeOf(p) !== HORSE) continue;
+      const lr = Math.abs(kr - nr) === 2 ? nr + (kr > nr ? 1 : -1) : nr;
+      const lc = Math.abs(kc - nc) === 2 ? nc + (kc > nc ? 1 : -1) : nc;
+      if (onBoard(lr, lc) && board[sq(lr, lc)] === EMPTY) return true;
+    }
+
+    const pf = side === RED ? -1 : 1;
+    if (onBoard(kr + pf, kc)) {
+      const p = board[sq(kr + pf, kc)];
+      if (p !== EMPTY && sideOf(p) !== side && typeOf(p) === PAWN) return true;
+    }
+    for (let dc = -1; dc <= 1; dc += 2) {
+      if (!onBoard(kr, kc + dc)) continue;
+      const p = board[sq(kr, kc + dc)];
+      if (p !== EMPTY && sideOf(p) !== side && typeOf(p) === PAWN && crossedRiver(kr, -side)) return true;
+    }
+    return false;
+  }
+
+  function legalMoves(board, side) {
+    const pseudo = genMoves(board, side, []);
+    const res = [];
+    for (let i = 0; i < pseudo.length; i++) {
+      const m = pseudo[i], f = moveFrom(m), t = moveTo(m);
+      const cap = board[t];
+      board[t] = board[f]; board[f] = EMPTY;
+      if (!inCheck(board, side)) res.push(m);
+      board[f] = board[t]; board[t] = cap;
+    }
+    return res;
+  }
+
+  function isLegal(board, side, from, to) {
+    if (from < 0 || from >= 90 || to < 0 || to >= 90) return false;
+    const moves = legalMoves(board, side), m = mkMove(from, to);
+    for (let i = 0; i < moves.length; i++) if (moves[i] === m) return true;
+    return false;
+  }
+
+  function applyMove(board, from, to) {
+    const next = Int8Array.from(board);
+    const piece = next[from], captured = next[to];
+    next[to] = piece;
+    next[from] = EMPTY;
+    return { board: next, piece, captured };
+  }
+
+  function replayMoves(moves, stepCount) {
+    const board = Int8Array.from(START);
+    const captured = { 1: [], '-1': [] };
+    let lastMove = null;
+    let turn = RED;
+    const limit = Math.min(typeof stepCount === 'number' ? stepCount : moves.length, moves.length);
+    for (let i = 0; i < limit; i++) {
+      const mv = moves[i];
+      if (!mv) continue;
+      const f = Array.isArray(mv.from) ? sq(mv.from[0], mv.from[1]) : mv.from;
+      const t = Array.isArray(mv.to) ? sq(mv.to[0], mv.to[1]) : mv.to;
+      if (!onBoard(row(f), col(f)) || !onBoard(row(t), col(t))) break;
+      const cap = board[t];
+      board[t] = board[f];
+      board[f] = EMPTY;
+      if (cap !== EMPTY) captured[String(sideOf(cap))].push(cap);
+      lastMove = { from: f, to: t, rawMove: mv };
+      turn = -turn;
+    }
+    return { board, captured, lastMove, turn };
+  }
+
+  function positionKey(boardOrStr, turn) {
+    const str = typeof boardOrStr === 'string' ? boardOrStr : encodeBoard(boardOrStr);
+    const t = (turn === RED || turn === 'red') ? 'red' : 'black';
+    return `${str}|${t}`;
+  }
+
+  function colName(c, side) { return side === RED ? CN_NUM[8 - c] : FW_NUM[c]; }
+  function numName(n, side) {
+    const idx = Math.max(0, Math.min(8, n - 1));
+    return side === RED ? CN_NUM[idx] : FW_NUM[idx];
+  }
+
+  /** 生成標準繁體中文縱線記譜（紅：一～九；黑：全形１～９） */
+  function moveToChinese(board, from, to) {
+    const fr = row(from), fc = col(from), tr = row(to), tc = col(to);
+    try {
+      const p = board[from];
+      if (p === EMPTY) return '';
+      const side = sideOf(p), t = typeOf(p);
+      let name = GLYPH[t][side === RED ? 0 : 1];
+
+      const sameCol = [];
+      for (let r = 0; r < 10; r++) if (board[sq(r, fc)] === p) sameCol.push(r);
+
+      if (sameCol.length > 1 && t !== KING && t !== ADVISOR && t !== ELEPHANT) {
+        const idx = sameCol.indexOf(fr);
+        const order = side === RED ? idx : (sameCol.length - 1 - idx);
+        if (sameCol.length === 2) name = (order === 0 ? '前' : '後') + name;
+        else if (sameCol.length === 3) name = (order === 0 ? '前' : (order === 1 ? '中' : '後')) + name;
+        else if (order === 0) name = '前' + name;
+        else if (order === sameCol.length - 1) name = '後' + name;
+        else name = CN_NUM[order] + name;
+      } else {
+        name = name + colName(fc, side);
+      }
+
+      let result;
+      if (tr === fr) {
+        result = name + '平' + colName(tc, side);
+      } else {
+        const action = (side === RED ? tr < fr : tr > fr) ? '進' : '退';
+        if (t === HORSE || t === ELEPHANT || t === ADVISOR) result = name + action + colName(tc, side);
+        else result = name + action + numName(Math.abs(tr - fr), side);
+      }
+      return result.slice(0, 16);
+    } catch (_) {
+      return `${fr}${fc}-${tr}${tc}`.slice(0, 16);
+    }
+  }
+
+  function formatDisplayNotation(notation, useHalfwidth) {
+    if (!notation) return '';
+    if (!useHalfwidth) return notation;
+    return notation.replace(/[\uFF11-\uFF19]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+  }
+
+  /** 自由擺子切回依規輪流前的嚴格檢查（僅驗證盤面 90 格，備用區棋子不計入） */
+  function validateFreeSetupBoard(board, turn) {
+    const RED_ADV = { 66: 1, 68: 1, 76: 1, 84: 1, 86: 1 };
+    const BLK_ADV = { 3: 1, 5: 1, 13: 1, 21: 1, 23: 1 };
+    const RED_ELE = { 47: 1, 51: 1, 63: 1, 67: 1, 71: 1, 83: 1, 87: 1 };
+    const BLK_ELE = { 2: 1, 6: 1, 18: 1, 22: 1, 26: 1, 38: 1, 42: 1 };
+    const counts = { 1: [0, 0, 0, 0, 0, 0, 0, 0], '-1': [0, 0, 0, 0, 0, 0, 0, 0] };
+
+    for (let s = 0; s < 90; s++) {
+      const p = board[s];
+      if (p === EMPTY) continue;
+      const side = sideOf(p), t = typeOf(p), r = row(s), c = col(s);
+      counts[String(side)][t]++;
+
+      if (t === KING && !inPalace(r, c, side)) return { ok: false, reason: '帥／將必須位於各自九宮格內。' };
+      if (t === ADVISOR && !(side === RED ? RED_ADV[s] : BLK_ADV[s])) return { ok: false, reason: '仕／士只能位於己方九宮格的 5 個斜線點位。' };
+      if (t === ELEPHANT && !(side === RED ? RED_ELE[s] : BLK_ELE[s])) return { ok: false, reason: '相／象只能位於己方半場的 7 個合法田字點位。' };
+      if (t === PAWN) {
+        if (side === RED && r >= 5 && (r > 6 || c % 2 !== 0)) return { ok: false, reason: '未過河紅兵只能位於原兵線或進一格的偶數縱線（row 5～6，col 0/2/4/6/8）。' };
+        if (side === BLACK && r <= 4 && (r < 3 || c % 2 !== 0)) return { ok: false, reason: '未過河黑卒只能位於原卒線或進一格的偶數縱線（row 3～4，col 0/2/4/6/8）。' };
+      }
+    }
+
+    if (counts['1'][KING] !== 1 || counts['-1'][KING] !== 1) return { ok: false, reason: '盤面必須恰有 1 顆紅帥與 1 顆黑將。' };
+    const maxMap = [0, 1, 2, 2, 2, 2, 2, 5];
+    for (let pt = 2; pt <= 7; pt++) {
+      if (counts['1'][pt] > maxMap[pt] || counts['-1'][pt] > maxMap[pt]) return { ok: false, reason: '盤面棋子數量超過實戰上限。' };
+    }
+    if (hasFlyingGeneral(board)) return { ok: false, reason: '紅帥與黑將不可在同一縱線上直接照面（飛將）。' };
+    if (inCheck(board, -turn)) {
+      const inactiveName = (-turn) === RED ? '紅方' : '黑方';
+      return { ok: false, reason: `非行動方（${inactiveName}）處於被將軍狀態，不符合實戰局面。` };
+    }
+    return { ok: true };
+  }
+
+  /** v11 §5.0.1 第 3 點：檢查房間 board / moves / turn / lastMove 一致性 */
+  function validateRoomConsistency(room) {
+    if (!room || typeof room !== 'object') return { ok: false, reason: '房間資料無效。' };
+    if (decodeBoard(room.board) === null) return { ok: false, reason: '棋盤字串格式錯誤。' };
+    if (room.turn !== 'red' && room.turn !== 'black') return { ok: false, reason: '行動方 turn 欄位無效。' };
+
+    const moves = getSortedMoves(room);
+    if (moves.length === 0) {
+      if (room.board !== INITIAL_BOARD_STR || room.turn !== 'red' || room.lastMove) {
+        return { ok: false, reason: '開局狀態與棋譜（0 手）不一致。' };
+      }
+      return { ok: true };
+    }
+
+    const board = Int8Array.from(START);
+    let turn = RED;
+    let last = null;
+    for (let i = 0; i < moves.length; i++) {
+      const mv = moves[i];
+      if (!mv || !Array.isArray(mv.from) || !Array.isArray(mv.to) || mv.from.length < 2 || mv.to.length < 2) {
+        return { ok: false, reason: `第 ${i + 1} 手座標格式錯誤。` };
+      }
+      const [fr, fc] = mv.from, [tr, tc] = mv.to;
+      if (!onBoard(fr, fc) || !onBoard(tr, tc)) return { ok: false, reason: `第 ${i + 1} 手座標超出棋盤範圍。` };
+      const f = sq(fr, fc), t = sq(tr, tc);
+      if (board[f] === EMPTY || sideOf(board[f]) !== turn || !isLegal(board, turn, f, t)) {
+        return { ok: false, reason: `第 ${i + 1} 手走法不符合象棋規則。` };
+      }
+      const expectedPieceChar = pieceToChar(board[f]);
+      const expectedCapChar = board[t] !== EMPTY ? pieceToChar(board[t]) : '';
+      if (mv.piece !== expectedPieceChar || (mv.captured || '') !== expectedCapChar) {
+        return { ok: false, reason: `第 ${i + 1} 手棋子或吃子紀錄與盤面不一致。` };
+      }
+      board[t] = board[f];
+      board[f] = EMPTY;
+      last = mv;
+      turn = -turn;
+    }
+
+    const expectedTurn = moves.length % 2 === 0 ? 'red' : 'black';
+    if (encodeBoard(board) !== room.board || room.turn !== expectedTurn) {
+      return { ok: false, reason: '重播棋譜後的盤面或行動方與房間紀錄不一致。' };
+    }
+    if (!room.lastMove || !Array.isArray(room.lastMove.from) || !Array.isArray(room.lastMove.to) ||
+        room.lastMove.from[0] !== last.from[0] || room.lastMove.from[1] !== last.from[1] ||
+        room.lastMove.to[0] !== last.to[0] || room.lastMove.to[1] !== last.to[1] ||
+        (room.lastMove.piece || '') !== (last.piece || '') ||
+        (room.lastMove.captured || '') !== (last.captured || '')) {
+      return { ok: false, reason: 'lastMove 與最後一手棋譜不一致。' };
+    }
+    return { ok: true };
+  }
+
+  return {
+    EMPTY, KING, ADVISOR, ELEPHANT, HORSE, ROOK, CANNON, PAWN, RED, BLACK,
+    INITIAL_BOARD_STR, START, GLYPH,
+    row, col, sq, onBoard, sideOf, typeOf, pieceToChar, charToPiece,
+    inPalace, crossedRiver, decodeBoard, encodeBoard, getSortedMoves,
+    mkMove, moveFrom, moveTo, genMoves, legalMoves, isLegal,
+    inCheck, findKing, hasFlyingGeneral, applyMove, replayMoves, positionKey,
+    moveToChinese, formatDisplayNotation, validateFreeSetupBoard, validateRoomConsistency
+  };
+})();
+// === MODULE_END: XIANGQI ===
+
+// === MODULE_START: TX_REDUCERS ===
+/**
+ * 模組 E.3 / E.4 / F · Firebase Transaction 純狀態轉換引擎
+ * 將所有 runTransaction 狀態邏輯抽離為純函式（無副作用、不呼叫 DOM／網路），
+ * 既可於瀏覽器執行 RTDB runTransaction，亦可直接以單元測試驗證全部邊界條件。
+ */
+const TxReducers = (() => {
+  const X = Xiangqi;
+  const MAX_TIME_MS = 7200000;
+  const MAX_MOVES = 999999;
+
+  function cloneData(obj) {
+    return obj ? JSON.parse(JSON.stringify(obj)) : null;
+  }
+
+  function deriveColor(room, uid) {
+    if (!room || !room.players || !uid) return 'spectator';
+    if (room.players.red === uid) return 'red';
+    if (room.players.black === uid) return 'black';
+    return 'spectator';
+  }
+
+  function ensureRequests(d) {
+    d.undoRequest = d.undoRequest || { status: 'none' };
+    d.drawRequest = d.drawRequest || { status: 'none' };
+    d.rematchRequest = d.rematchRequest || { red: false, black: false };
+    if (typeof d.rematchRequest.red !== 'boolean') d.rematchRequest.red = false;
+    if (typeof d.rematchRequest.black !== 'boolean') d.rematchRequest.black = false;
+  }
+
+  function clearRequestsAndEnd(d, winner, winReason) {
+    d.status = 'finished';
+    d.winner = winner;
+    d.winReason = winReason;
+    d.timers.paused = false;
+    d.undoRequest = { status: 'none' };
+    d.drawRequest = { status: 'none' };
+  }
+
+  function createRoom(currentData, { uid, initialMs, incrementMs, ts }) {
+    if (currentData !== null) return { commit: false, reason: 'room_already_exists' };
+    if (!uid) return { commit: false, reason: 'missing_uid' };
+    const initMs = Math.max(0, Math.min(MAX_TIME_MS, Math.round(initialMs || 0)));
+    const incMs = Math.max(0, Math.min(60000, Math.round(incrementMs || 0)));
+    return {
+      commit: true,
+      meta: 'created',
+      data: {
+        createdAt: ts,
+        status: 'waiting',
+        players: { red: uid },
+        turn: 'red',
+        board: X.INITIAL_BOARD_STR,
+        timeControl: { initialMs: initMs, incrementMs: incMs },
+        timers: {
+          redTimeMs: initMs,
+          blackTimeMs: initMs,
+          lastMoveAt: ts,
+          paused: false
+        },
+        undoRequest: { status: 'none' },
+        drawRequest: { status: 'none' },
+        rematchRequest: { red: false, black: false }
+      }
+    };
+  }
+
+  function joinRoom(currentData, { uid, ts }) {
+    if (!currentData || !uid) return { commit: false, reason: 'missing_room_or_uid' };
+    if (typeof currentData.timers?.lastMoveAt !== 'number') return { commit: false, reason: 'lastMoveAt_not_numeric' };
+    if (currentData.status !== 'waiting' || currentData.players?.black || currentData.players?.red === uid) {
+      return { commit: false, reason: 'not_waiting_or_already_joined' };
+    }
+    const d = cloneData(currentData);
+    ensureRequests(d);
+    d.players.black = uid;
+    d.status = 'playing';
+    d.timers.lastMoveAt = ts;
+    d.timers.paused = false;
+    delete d.winner;
+    delete d.winReason;
+    return { commit: true, data: d, meta: 'joined_as_black' };
+  }
+
+  function applyMoveTx(currentData, { uid, fromSq, toSq, expectedMovesLen, nowMs, ts }) {
+    if (!currentData || currentData.status !== 'playing') return { commit: false, reason: 'not_playing' };
+    const myColor = deriveColor(currentData, uid);
+    if (myColor === 'spectator' || currentData.turn !== myColor) return { commit: false, reason: 'not_my_turn' };
+    if (typeof currentData.timers?.lastMoveAt !== 'number') return { commit: false, reason: 'lastMoveAt_not_numeric' };
+
+    const moves = X.getSortedMoves(currentData);
+    if (typeof expectedMovesLen === 'number' && moves.length !== expectedMovesLen) {
+      return { commit: false, reason: 'moves_len_mismatch' };
+    }
+    if (moves.length >= MAX_MOVES) return { commit: false, reason: 'max_moves_reached' };
+
+    const board = X.decodeBoard(currentData.board);
+    const side = myColor === 'red' ? X.RED : X.BLACK;
+    if (!board || !X.isLegal(board, side, fromSq, toSq)) return { commit: false, reason: 'illegal_move' };
+
+    const d = cloneData(currentData);
+    ensureRequests(d);
+    const initialMs = d.timeControl?.initialMs || 0;
+    const incrementMs = d.timeControl?.incrementMs || 0;
+    const turnTimeKey = d.turn === 'red' ? 'redTimeMs' : 'blackTimeMs';
+    const storedMs = d.timers[turnTimeKey];
+
+    // 計時模式先判定是否已超時；依 DEVELOPMENT_PLAN_v11.md §5 模組 E.3 刻意設計：
+    // paused === true 時代表對手提出退 1 步悔棋暫停中，我方選擇直接落子不扣思考時間並照常給加秒，防止對手反覆按悔棋沒收加秒
+    let wasPausedMove = false;
+    let elapsedMs = 0;
+    let remainMs = storedMs;
+    if (initialMs > 0) {
+      if (d.timers.paused === true) {
+        wasPausedMove = true;
+        d.timers[turnTimeKey] = Math.min(MAX_TIME_MS, Math.round(storedMs + incrementMs));
+        d.timers.paused = false;
+      } else {
+        elapsedMs = Math.max(0, nowMs - d.timers.lastMoveAt);
+        remainMs = Math.round(storedMs - elapsedMs);
+        if (remainMs <= 0) {
+          const opp = myColor === 'red' ? 'black' : 'red';
+          d.timers[turnTimeKey] = 0;
+          clearRequestsAndEnd(d, opp, 'timeout');
+          return {
+            commit: true,
+            data: d,
+            meta: 'timeout_before_move',
+            debug: { storedMs, elapsedMs, remainMs }
+          };
+        }
+        d.timers[turnTimeKey] = Math.min(MAX_TIME_MS, Math.round(remainMs + incrementMs));
+        d.timers.paused = false;
+      }
+    } else {
+      d.timers.redTimeMs = 0;
+      d.timers.blackTimeMs = 0;
+      d.timers.paused = false;
+    }
+
+    const movingPiece = board[fromSq];
+    const capPiece = board[toSq];
+    const notation = X.moveToChinese(board, fromSq, toSq);
+    const applied = X.applyMove(board, fromSq, toSq);
+
+    const mvObj = {
+      from: [X.row(fromSq), X.col(fromSq)],
+      to: [X.row(toSq), X.col(toSq)],
+      piece: X.pieceToChar(movingPiece),
+      captured: capPiece !== X.EMPTY ? X.pieceToChar(capPiece) : '',
+      notation
+    };
+
+    const nextMoves = moves.concat([mvObj]);
+    const nextColor = myColor === 'red' ? 'black' : 'red';
+    const oppSide = -side;
+    const oppLegal = X.legalMoves(applied.board, oppSide);
+
+    d.board = X.encodeBoard(applied.board);
+    d.turn = nextColor;
+    d.lastMove = {
+      from: mvObj.from.slice(),
+      to: mvObj.to.slice(),
+      piece: mvObj.piece,
+      captured: mvObj.captured
+    };
+    d.moves = nextMoves;
+    d.timers.lastMoveAt = ts;
+    d.undoRequest = { status: 'none' };
+    d.drawRequest = { status: 'none' };
+
+    const moveDebug = {
+      notation,
+      movesLen: nextMoves.length,
+      initialMs,
+      pausedMove: wasPausedMove,
+      storedMs,
+      elapsedMs,
+      remainMs,
+      nextMs: d.timers[turnTimeKey]
+    };
+
+    if (oppLegal.length === 0) {
+      const reason = X.inCheck(applied.board, oppSide) ? 'checkmate' : 'stalemate';
+      clearRequestsAndEnd(d, myColor, reason);
+      return { commit: true, data: d, meta: `move_and_${reason}`, debug: moveDebug };
+    }
+    delete d.winner;
+    delete d.winReason;
+    return { commit: true, data: d, meta: 'moved', debug: moveDebug };
+  }
+
+  function claimTimeoutTx(currentData, { uid, nowMs }) {
+    if (!currentData || currentData.status !== 'playing') return { commit: false, reason: 'not_playing' };
+    if (deriveColor(currentData, uid) === 'spectator') return { commit: false, reason: 'spectator_forbidden' };
+    const initialMs = currentData.timeControl?.initialMs || 0;
+    if (initialMs <= 0 || currentData.timers?.paused === true) return { commit: false, reason: 'clock_inactive' };
+    if (typeof currentData.timers?.lastMoveAt !== 'number') return { commit: false, reason: 'lastMoveAt_not_numeric' };
+
+    const turnTimeKey = currentData.turn === 'red' ? 'redTimeMs' : 'blackTimeMs';
+    const storedMs = currentData.timers[turnTimeKey];
+    const elapsedMs = nowMs - currentData.timers.lastMoveAt;
+    if (elapsedMs < storedMs) return { commit: false, reason: 'not_expired_yet' };
+
+    const d = cloneData(currentData);
+    ensureRequests(d);
+    const winner = d.turn === 'red' ? 'black' : 'red';
+    d.timers[turnTimeKey] = 0;
+    clearRequestsAndEnd(d, winner, 'timeout');
+    return {
+      commit: true,
+      data: d,
+      meta: 'timeout_claimed',
+      debug: { loser: currentData.turn, storedMs, elapsedMs, expiredByMs: elapsedMs - storedMs }
+    };
+  }
+
+  function requestUndoTx(currentData, { uid, nowMs, ts }) {
+    if (!currentData || currentData.status !== 'playing') return { commit: false, reason: 'not_playing' };
+    const myColor = deriveColor(currentData, uid);
+    if (myColor === 'spectator') return { commit: false, reason: 'spectator_forbidden' };
+    if (typeof currentData.timers?.lastMoveAt !== 'number') return { commit: false, reason: 'lastMoveAt_not_numeric' };
+
+    const d = cloneData(currentData);
+    ensureRequests(d);
+    if (d.undoRequest.status === 'pending' || d.drawRequest.status === 'pending') {
+      return { commit: false, reason: 'request_already_pending' };
+    }
+    const moves = X.getSortedMoves(d);
+    const needLen = d.turn !== myColor ? 1 : 2;
+    if (moves.length < needLen) return { commit: false, reason: 'insufficient_moves' };
+
+    const initialMs = d.timeControl?.initialMs || 0;
+    if (initialMs > 0) {
+      const turnTimeKey = d.turn === 'red' ? 'redTimeMs' : 'blackTimeMs';
+      const storedMs = d.timers[turnTimeKey];
+      const remain = Math.round(storedMs - Math.max(0, nowMs - d.timers.lastMoveAt));
+      if (remain <= 0) {
+        const opp = d.turn === 'red' ? 'black' : 'red';
+        d.timers[turnTimeKey] = 0;
+        clearRequestsAndEnd(d, opp, 'timeout');
+        return { commit: true, data: d, meta: 'timeout_on_undo_request' };
+      }
+      if (myColor !== d.turn) {
+        // 退 1 步（對手回合）：先結算回應方彈窗前已思考時間並暫停
+        d.timers[turnTimeKey] = remain;
+        d.timers.paused = true;
+        d.timers.lastMoveAt = ts;
+      } else {
+        // 退 2 步（己方回合）：絕不暫停時鐘，維持原 lastMoveAt
+        d.timers.paused = false;
+      }
+    } else {
+      d.timers.paused = false;
+    }
+
+    d.undoRequest = { by: myColor, status: 'pending', baseMovesLen: moves.length };
+    return { commit: true, data: d, meta: myColor !== d.turn ? 'undo_1_requested' : 'undo_2_requested' };
+  }
+
+  function cancelOrRejectUndoTx(currentData, { uid, mode, ts }) {
+    if (!currentData || currentData.status !== 'playing') return { commit: false, reason: 'not_playing' };
+    const myColor = deriveColor(currentData, uid);
+    if (myColor === 'spectator') return { commit: false, reason: 'spectator_forbidden' };
+    if (typeof currentData.timers?.lastMoveAt !== 'number') return { commit: false, reason: 'lastMoveAt_not_numeric' };
+
+    const d = cloneData(currentData);
+    ensureRequests(d);
+    if (d.undoRequest.status !== 'pending' || d.drawRequest.status === 'pending') {
+      return { commit: false, reason: 'invalid_undo_state' };
+    }
+    if (mode === 'cancel' && d.undoRequest.by !== myColor) return { commit: false, reason: 'not_requester' };
+    if (mode === 'reject' && d.undoRequest.by === myColor) return { commit: false, reason: 'cannot_reject_own' };
+
+    d.undoRequest = { status: 'none' };
+    if (d.timers.paused === true) {
+      d.timers.paused = false;
+      d.timers.lastMoveAt = ts;
+    }
+    return { commit: true, data: d, meta: `undo_${mode}ed` };
+  }
+
+  function acceptUndoTx(currentData, { uid, nowMs, ts }) {
+    if (!currentData || currentData.status !== 'playing') return { commit: false, reason: 'not_playing' };
+    const myColor = deriveColor(currentData, uid);
+    if (myColor === 'spectator') return { commit: false, reason: 'spectator_forbidden' };
+    if (typeof currentData.timers?.lastMoveAt !== 'number') return { commit: false, reason: 'lastMoveAt_not_numeric' };
+
+    const d = cloneData(currentData);
+    ensureRequests(d);
+    const moves = X.getSortedMoves(d);
+    if (d.undoRequest.status !== 'pending' || d.drawRequest.status === 'pending') {
+      return { commit: false, reason: 'invalid_undo_state' };
+    }
+    if (d.undoRequest.by === myColor) return { commit: false, reason: 'cannot_accept_own' };
+    if (typeof d.undoRequest.baseMovesLen !== 'number' || moves.length !== d.undoRequest.baseMovesLen) {
+      return { commit: false, reason: 'base_moves_len_mismatch' };
+    }
+
+    const reqBy = d.undoRequest.by;
+    const respColor = reqBy === 'red' ? 'black' : 'red';
+    const reqTimeKey = reqBy === 'red' ? 'redTimeMs' : 'blackTimeMs';
+    const initialMs = d.timeControl?.initialMs || 0;
+    const incrementMs = d.timeControl?.incrementMs || 0;
+    const stepsBack = d.turn === reqBy ? 2 : 1;
+    if (moves.length < stepsBack) return { commit: false, reason: 'insufficient_moves' };
+
+    let undoDebug = { stepsBack, initialMs, incrementMs, reqBy };
+    if (stepsBack === 2) {
+      if (initialMs > 0) {
+        const storedMs = d.timers[reqTimeKey];
+        const remain = Math.round(storedMs - Math.max(0, nowMs - d.timers.lastMoveAt));
+        if (remain <= 0) {
+          d.timers[reqTimeKey] = 0;
+          clearRequestsAndEnd(d, respColor, 'timeout');
+          return { commit: true, data: d, meta: 'timeout_before_undo_2', debug: { ...undoDebug, storedMs, remainMs: remain } };
+        }
+        // 非對稱扣回政策：僅扣回申請方 1 步加秒（不設 1 秒保底）；不扣被動方時間
+        const nextReqMs = Math.max(0, Math.round(remain - incrementMs));
+        undoDebug = { ...undoDebug, storedMs, remainMs: remain, nextReqMs };
+        if (nextReqMs === 0) {
+          d.timers[reqTimeKey] = 0;
+          clearRequestsAndEnd(d, respColor, 'timeout');
+          return { commit: true, data: d, meta: 'undo_2_clawback_timeout', debug: undoDebug };
+        }
+        d.timers[reqTimeKey] = nextReqMs;
+      }
+    } else {
+      if (initialMs > 0 && incrementMs > 0) {
+        const reqBeforeMs = d.timers[reqTimeKey];
+        const nextReqMs = Math.max(0, Math.round(reqBeforeMs - incrementMs));
+        undoDebug = { ...undoDebug, reqBeforeMs, nextReqMs };
+        if (nextReqMs === 0) {
+          d.timers[reqTimeKey] = 0;
+          clearRequestsAndEnd(d, respColor, 'timeout');
+          return { commit: true, data: d, meta: 'undo_1_clawback_timeout', debug: undoDebug };
+        }
+        d.timers[reqTimeKey] = nextReqMs;
+      }
+    }
+
+    const remaining = moves.slice(0, moves.length - stepsBack);
+    const rep = X.replayMoves(remaining, remaining.length);
+    d.board = X.encodeBoard(rep.board);
+    d.turn = rep.turn === X.RED ? 'red' : 'black';
+    if (remaining.length === 0) {
+      delete d.moves;
+      delete d.lastMove;
+    } else {
+      const lm = remaining[remaining.length - 1];
+      d.moves = remaining;
+      d.lastMove = {
+        from: lm.from.slice(),
+        to: lm.to.slice(),
+        piece: lm.piece,
+        captured: lm.captured || ''
+      };
+    }
+    d.timers.paused = false;
+    d.timers.lastMoveAt = ts;
+    d.undoRequest = { status: 'none' };
+    delete d.winner;
+    delete d.winReason;
+    return { commit: true, data: d, meta: `undo_${stepsBack}_accepted`, debug: { ...undoDebug, remainingMoves: remaining.length, turn: d.turn } };
+  }
+
+  function requestDrawTx(currentData, { uid }) {
+    if (!currentData || currentData.status !== 'playing') return { commit: false, reason: 'not_playing' };
+    const myColor = deriveColor(currentData, uid);
+    if (myColor === 'spectator') return { commit: false, reason: 'spectator_forbidden' };
+    if (typeof currentData.timers?.lastMoveAt !== 'number') return { commit: false, reason: 'lastMoveAt_not_numeric' };
+
+    const d = cloneData(currentData);
+    ensureRequests(d);
+    if (d.undoRequest.status === 'pending' || d.drawRequest.status === 'pending') {
+      return { commit: false, reason: 'request_already_pending' };
+    }
+    d.drawRequest = { by: myColor, status: 'pending' };
+    return { commit: true, data: d, meta: 'draw_requested' };
+  }
+
+  function cancelOrRejectDrawTx(currentData, { uid, mode }) {
+    if (!currentData || currentData.status !== 'playing') return { commit: false, reason: 'not_playing' };
+    const myColor = deriveColor(currentData, uid);
+    if (myColor === 'spectator') return { commit: false, reason: 'spectator_forbidden' };
+    if (typeof currentData.timers?.lastMoveAt !== 'number') return { commit: false, reason: 'lastMoveAt_not_numeric' };
+
+    const d = cloneData(currentData);
+    ensureRequests(d);
+    if (d.drawRequest.status !== 'pending' || d.undoRequest.status === 'pending') {
+      return { commit: false, reason: 'invalid_draw_state' };
+    }
+    if (mode === 'cancel' && d.drawRequest.by !== myColor) return { commit: false, reason: 'not_requester' };
+    if (mode === 'reject' && d.drawRequest.by === myColor) return { commit: false, reason: 'cannot_reject_own' };
+
+    d.drawRequest = { status: 'none' };
+    return { commit: true, data: d, meta: `draw_${mode}ed` };
+  }
+
+  function acceptDrawTx(currentData, { uid, nowMs }) {
+    if (!currentData || currentData.status !== 'playing') return { commit: false, reason: 'not_playing' };
+    const myColor = deriveColor(currentData, uid);
+    if (myColor === 'spectator') return { commit: false, reason: 'spectator_forbidden' };
+    if (typeof currentData.timers?.lastMoveAt !== 'number') return { commit: false, reason: 'lastMoveAt_not_numeric' };
+
+    const d = cloneData(currentData);
+    ensureRequests(d);
+
+    const initialMs = d.timeControl?.initialMs || 0;
+    if (initialMs > 0 && d.timers.paused !== true) {
+      const turnTimeKey = d.turn === 'red' ? 'redTimeMs' : 'blackTimeMs';
+      const storedMs = d.timers[turnTimeKey];
+      if (nowMs - d.timers.lastMoveAt >= storedMs) {
+        const opp = d.turn === 'red' ? 'black' : 'red';
+        d.timers[turnTimeKey] = 0;
+        clearRequestsAndEnd(d, opp, 'timeout');
+        return { commit: true, data: d, meta: 'timeout_priority_over_draw' };
+      }
+    }
+
+    if (d.drawRequest.status !== 'pending' || d.undoRequest.status === 'pending') {
+      return { commit: false, reason: 'invalid_draw_state' };
+    }
+    if (d.drawRequest.by === myColor) return { commit: false, reason: 'cannot_accept_own' };
+
+    clearRequestsAndEnd(d, 'draw', 'draw');
+    return { commit: true, data: d, meta: 'draw_accepted' };
+  }
+
+  function resignTx(currentData, { uid, nowMs }) {
+    if (!currentData || currentData.status !== 'playing') return { commit: false, reason: 'not_playing' };
+    const myColor = deriveColor(currentData, uid);
+    if (myColor === 'spectator') return { commit: false, reason: 'spectator_forbidden' };
+    if (typeof currentData.timers?.lastMoveAt !== 'number') return { commit: false, reason: 'lastMoveAt_not_numeric' };
+
+    const d = cloneData(currentData);
+    ensureRequests(d);
+    const initialMs = d.timeControl?.initialMs || 0;
+    if (initialMs > 0 && d.timers.paused !== true) {
+      const turnTimeKey = d.turn === 'red' ? 'redTimeMs' : 'blackTimeMs';
+      const storedMs = d.timers[turnTimeKey];
+      if (nowMs - d.timers.lastMoveAt >= storedMs) {
+        const opp = d.turn === 'red' ? 'black' : 'red';
+        d.timers[turnTimeKey] = 0;
+        clearRequestsAndEnd(d, opp, 'timeout');
+        return { commit: true, data: d, meta: 'timeout_priority_over_resign' };
+      }
+    }
+
+    const winner = myColor === 'red' ? 'black' : 'red';
+    clearRequestsAndEnd(d, winner, 'resign');
+    return { commit: true, data: d, meta: 'resigned' };
+  }
+
+  function rematchTx(currentData, { uid, ts }) {
+    if (!currentData || currentData.status !== 'finished') return { commit: false, reason: 'not_finished' };
+    const myColor = deriveColor(currentData, uid);
+    if (myColor === 'spectator') return { commit: false, reason: 'spectator_forbidden' };
+    if (typeof currentData.timers?.lastMoveAt !== 'number') return { commit: false, reason: 'lastMoveAt_not_numeric' };
+
+    const d = cloneData(currentData);
+    ensureRequests(d);
+    d.rematchRequest[myColor] = true;
+
+    if (d.rematchRequest.red && d.rematchRequest.black) {
+      const oldRed = d.players.red;
+      const oldBlack = d.players.black;
+      if (!oldRed || !oldBlack) return { commit: false, reason: 'missing_opponent' };
+      d.players = { red: oldBlack, black: oldRed };
+      d.status = 'playing';
+      d.turn = 'red';
+      d.board = X.INITIAL_BOARD_STR;
+      delete d.moves;
+      delete d.lastMove;
+      delete d.winner;
+      delete d.winReason;
+      const initMs = d.timeControl?.initialMs || 0;
+      d.timers = {
+        redTimeMs: initMs,
+        blackTimeMs: initMs,
+        lastMoveAt: ts,
+        paused: false
+      };
+      d.undoRequest = { status: 'none' };
+      d.drawRequest = { status: 'none' };
+      d.rematchRequest = { red: false, black: false };
+      return { commit: true, data: d, meta: 'rematch_started' };
+    }
+    return { commit: true, data: d, meta: 'rematch_voted' };
+  }
+
+  return {
+    deriveColor,
+    createRoom,
+    joinRoom,
+    applyMoveTx,
+    claimTimeoutTx,
+    requestUndoTx,
+    cancelOrRejectUndoTx,
+    acceptUndoTx,
+    requestDrawTx,
+    cancelOrRejectDrawTx,
+    acceptDrawTx,
+    resignTx,
+    rematchTx
+  };
+})();
+// === MODULE_END: TX_REDUCERS ===
+
+// === MODULE_START: RENDERER ===
+/**
+ * 模組 B · Canvas 棋盤與棋子渲染層
+ * 特性：離屏木紋棋盤快取 + 14 種棋子離屏圖磚快取（消除每幀 blur 重繪）+ 按需 rAF
+ */
+class BoardRenderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.cell = 60;
+    this.ox = 0;
+    this.oy = 0;
+    this.dpr = window.devicePixelRatio || 1;
+    this.board = Int8Array.from(Xiangqi.START);
+    this.selected = -1;
+    this.targets = [];
+    this.lastMove = null;
+    this.checkSq = -1;
+    this.hover = -1;
+    this.flipped = false;
+    this.anim = null;
+    this.pulse = 0;
+    this._bg = null;
+    this._pieceCache = {};
+    this._raf = null;
+
+    this._loop = () => {
+      this.pulse += 0.05;
+      this.draw();
+      if (this.needsAnim()) this._raf = window.requestAnimationFrame(this._loop);
+      else this._raf = null;
+    };
+  }
+
+  needsAnim() { return Boolean(this.anim || this.selected >= 0 || this.checkSq >= 0); }
+
+  requestRender() {
+    this.draw();
+    if (this.needsAnim()) {
+      if (!this._raf) this._raf = window.requestAnimationFrame(this._loop);
+    } else {
+      this.stop();
+    }
+  }
+
+  stop() {
+    if (this._raf) { window.cancelAnimationFrame(this._raf); this._raf = null; }
+  }
+
+  setSandbox(enabled) { this.canvas.classList.toggle('sandbox', Boolean(enabled)); }
+
+  resize(cssW, cssH) {
+    const m = 1.0;
+    const cell = Math.max(24, Math.floor(Math.min(cssW / (8 + 2 * m), cssH / (9 + 2 * m))));
+    this.cell = cell;
+    const w = Math.round((8 + 2 * m) * cell);
+    const h = Math.round((9 + 2 * m) * cell);
+    this.dpr = window.devicePixelRatio || 1;
+
+    this.canvas.style.width = `${w}px`;
+    this.canvas.style.height = `${h}px`;
+    this.canvas.width = Math.round(w * this.dpr);
+    this.canvas.height = Math.round(h * this.dpr);
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    this.ox = Math.round(m * cell);
+    this.oy = Math.round(m * cell);
+    this.width = w;
+    this.height = h;
+    this._bg = null;
+    this._pieceCache = {};
+    this.requestRender();
+  }
+
+  pos(sqIdx) {
+    let r = Xiangqi.row(sqIdx), c = Xiangqi.col(sqIdx);
+    if (this.flipped) { r = 9 - r; c = 8 - c; }
+    return { x: this.ox + c * this.cell, y: this.oy + r * this.cell };
+  }
+
+  hitTest(px, py) {
+    const c = Math.round((px - this.ox) / this.cell);
+    const r = Math.round((py - this.oy) / this.cell);
+    if (r < 0 || r > 9 || c < 0 || c > 8) return -1;
+    const sqIdx = Xiangqi.sq(this.flipped ? 9 - r : r, this.flipped ? 8 - c : c);
+    const p = this.pos(sqIdx);
+    if (Math.hypot(px - p.x, py - p.y) > this.cell * 0.62) return -1;
+    return sqIdx;
+  }
+
+  buildBackground() {
+    const cell = this.cell, ox = this.ox, oy = this.oy, W = this.width, H = this.height;
+    const cv = document.createElement('canvas');
+    cv.width = this.canvas.width;
+    cv.height = this.canvas.height;
+    const g = cv.getContext('2d');
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    const grad = g.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, '#f6e3bd');
+    grad.addColorStop(0.45, '#efd6a6');
+    grad.addColorStop(1, '#e3c188');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+
+    g.save();
+    g.globalAlpha = 0.05;
+    g.strokeStyle = '#7a4a1c';
+    for (let i = 0; i < 46; i++) {
+      const y = (i / 46) * H + Math.sin(i * 1.7) * 3;
+      g.lineWidth = 0.6 + (i % 4) * 0.35;
+      g.beginPath();
+      g.moveTo(0, y);
+      for (let xx = 0; xx <= W; xx += 26) g.lineTo(xx, y + Math.sin((xx * 0.012) + i * 0.9) * 2.4);
+      g.stroke();
+    }
+    g.restore();
+
+    const vig = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.max(W, H) * 0.78);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(92,52,12,0.28)');
+    g.fillStyle = vig;
+    g.fillRect(0, 0, W, H);
+
+    g.strokeStyle = 'rgba(88,54,22,0.78)';
+    g.lineCap = 'round';
+    g.lineWidth = 1.3;
+    for (let r = 0; r < 10; r++) {
+      g.beginPath(); g.moveTo(ox, oy + r * cell); g.lineTo(ox + 8 * cell, oy + r * cell); g.stroke();
+    }
+    for (let c = 0; c < 9; c++) {
+      g.beginPath();
+      if (c === 0 || c === 8) {
+        g.moveTo(ox + c * cell, oy); g.lineTo(ox + c * cell, oy + 9 * cell);
+      } else {
+        g.moveTo(ox + c * cell, oy); g.lineTo(ox + c * cell, oy + 4 * cell);
+        g.moveTo(ox + c * cell, oy + 5 * cell); g.lineTo(ox + c * cell, oy + 9 * cell);
+      }
+      g.stroke();
+    }
+
+    g.lineWidth = 1.2;
+    [[0, 2], [7, 9]].forEach((p) => {
+      g.beginPath();
+      g.moveTo(ox + 3 * cell, oy + p[0] * cell); g.lineTo(ox + 5 * cell, oy + p[1] * cell);
+      g.moveTo(ox + 5 * cell, oy + p[0] * cell); g.lineTo(ox + 3 * cell, oy + p[1] * cell);
+      g.stroke();
+    });
+
+    const pad = cell * 0.30;
+    g.lineWidth = 2.6; g.strokeStyle = 'rgba(80,46,16,0.9)';
+    g.strokeRect(ox - pad, oy - pad, 8 * cell + pad * 2, 9 * cell + pad * 2);
+    g.lineWidth = 1; g.strokeStyle = 'rgba(80,46,16,0.55)';
+    g.strokeRect(ox - pad * 1.72, oy - pad * 1.72, 8 * cell + pad * 3.44, 9 * cell + pad * 3.44);
+
+    const marks = [[2, 1], [2, 7], [7, 1], [7, 7], [3, 0], [3, 2], [3, 4], [3, 6], [3, 8], [6, 0], [6, 2], [6, 4], [6, 6], [6, 8]];
+    g.strokeStyle = 'rgba(88,54,22,0.8)';
+    g.lineWidth = 1.4;
+    const d = cell * 0.09, len = cell * 0.16;
+    marks.forEach((m) => {
+      const x = ox + m[1] * cell, y = oy + m[0] * cell;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach((s) => {
+        if ((m[1] === 0 && s[0] < 0) || (m[1] === 8 && s[0] > 0)) return;
+        g.beginPath();
+        g.moveTo(x + s[0] * d, y + s[1] * (d + len));
+        g.lineTo(x + s[0] * d, y + s[1] * d);
+        g.lineTo(x + s[0] * (d + len), y + s[1] * d);
+        g.stroke();
+      });
+    });
+
+    g.save();
+    g.fillStyle = 'rgba(104,62,24,0.5)';
+    g.font = `600 ${Math.round(cell * 0.52)}px "DFKai-SB","BiauKai","Kaiti TC","PMingLiU",serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const my = oy + 4.5 * cell;
+    ['楚', '河'].forEach((ch, idx) => g.fillText(ch, ox + (1.3 + idx * 0.95) * cell, my));
+    ['漢', '界'].forEach((ch, idx) => g.fillText(ch, ox + (5.75 + idx * 0.95) * cell, my));
+    g.restore();
+
+    const CN_FILES = ['九', '八', '七', '六', '五', '四', '三', '二', '一'];
+    const FW_FILES = ['１', '２', '３', '４', '５', '６', '７', '８', '９'];
+    g.save();
+    g.fillStyle = 'rgba(96,58,22,0.65)';
+    g.font = `500 ${Math.round(cell * 0.25)}px "PingFang TC","Microsoft JhengHei",sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let k = 0; k < 9; k++) {
+      g.fillText(this.flipped ? FW_FILES[8 - k] : CN_FILES[k], ox + k * cell, oy + 9 * cell + cell * 0.74);
+      g.fillText(this.flipped ? CN_FILES[8 - k] : FW_FILES[k], ox + k * cell, oy - cell * 0.74);
+    }
+    g.restore();
+    this._bg = cv;
+  }
+
+  _getPieceSprite(piece) {
+    const key = String(piece);
+    if (this._pieceCache[key]) return this._pieceCache[key];
+
+    const R = this.cell * 0.44;
+    const pad = Math.ceil(R * 0.45);
+    const cssSize = Math.ceil(R * 2 + pad * 2);
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(cssSize * this.dpr);
+    cv.height = Math.round(cssSize * this.dpr);
+    const g = cv.getContext('2d');
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    const x = cssSize / 2, y = cssSize / 2;
+    const isRed = piece > 0;
+    const glyph = Xiangqi.GLYPH[Xiangqi.typeOf(piece)][isRed ? 0 : 1];
+
+    g.beginPath();
+    g.ellipse(x + R * 0.09, y + R * 0.16, R * 0.98, R * 0.92, 0, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(60,34,10,0.32)';
+    g.filter = 'blur(3px)';
+    g.fill();
+    g.filter = 'none';
+
+    const gr = g.createRadialGradient(x - R * 0.36, y - R * 0.42, R * 0.12, x, y, R * 1.08);
+    gr.addColorStop(0, '#fffaf0'); gr.addColorStop(0.42, '#f7e7c6');
+    gr.addColorStop(0.82, '#e9d0a3'); gr.addColorStop(1, '#cfae7c');
+    g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
+
+    g.lineWidth = Math.max(1.2, R * 0.07); g.strokeStyle = 'rgba(122,80,34,0.75)'; g.stroke();
+    g.beginPath(); g.arc(x, y, R * 0.93, Math.PI * 0.75, Math.PI * 1.75);
+    g.lineWidth = Math.max(1, R * 0.05); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.stroke();
+
+    const main = isRed ? '#b1252b' : '#26333f';
+    g.beginPath(); g.arc(x, y, R * 0.76, 0, Math.PI * 2);
+    g.lineWidth = Math.max(1, R * 0.055); g.strokeStyle = main;
+    g.globalAlpha = 0.85; g.stroke(); g.globalAlpha = 1;
+
+    g.fillStyle = main;
+    g.font = `700 ${Math.round(R * 1.06)}px "DFKai-SB","BiauKai","Kaiti TC","PMingLiU",serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(glyph, x, y + R * 0.04);
+
+    const entry = { canvas: cv, cssSize };
+    this._pieceCache[key] = entry;
+    return entry;
+  }
+
+  drawPiece(g, x, y, piece, scale = 1, alpha = 1) {
+    const sp = this._getPieceSprite(piece);
+    const drawSize = sp.cssSize * scale;
+    g.save();
+    if (alpha !== 1) g.globalAlpha = alpha;
+    g.drawImage(sp.canvas, x - drawSize / 2, y - drawSize / 2, drawSize, drawSize);
+    g.restore();
+  }
+
+  draw() {
+    const g = this.ctx, cell = this.cell;
+    if (!this._bg) this.buildBackground();
+
+    g.clearRect(0, 0, this.width, this.height);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(this._bg, 0, 0); g.restore();
+
+    if (this.lastMove) {
+      [this.lastMove.from, this.lastMove.to].forEach((s) => {
+        const q = this.pos(s), d = cell * 0.40, len = cell * 0.14;
+        g.save(); g.strokeStyle = 'rgba(214,143,43,0.95)'; g.lineWidth = 2.4; g.lineCap = 'round';
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach((s2) => {
+          g.beginPath();
+          g.moveTo(q.x + s2[0] * d, q.y + s2[1] * (d - len));
+          g.lineTo(q.x + s2[0] * d, q.y + s2[1] * d);
+          g.lineTo(q.x + s2[0] * (d - len), q.y + s2[1] * d);
+          g.stroke();
+        });
+        g.restore();
+      });
+    }
+
+    if (this.checkSq >= 0) {
+      const kp = this.pos(this.checkSq);
+      const w = 0.5 + 0.5 * Math.sin(this.pulse * 2.2);
+      const rg = g.createRadialGradient(kp.x, kp.y, cell * 0.1, kp.x, kp.y, cell * 0.78);
+      rg.addColorStop(0, `rgba(224,49,49,${0.42 + 0.28 * w})`);
+      rg.addColorStop(1, 'rgba(224,49,49,0)');
+      g.fillStyle = rg;
+      g.beginPath(); g.arc(kp.x, kp.y, cell * 0.78, 0, Math.PI * 2); g.fill();
+    }
+
+    if (this.hover >= 0 && this.hover !== this.selected && this.board[this.hover] !== 0) {
+      const hp = this.pos(this.hover);
+      g.beginPath(); g.arc(hp.x, hp.y, cell * 0.44 * 1.08, 0, Math.PI * 2);
+      g.strokeStyle = 'rgba(180,120,50,0.45)'; g.lineWidth = 2; g.stroke();
+    }
+
+    const animTo = this.anim ? this.anim.to : -1;
+    for (let i = 0; i < 90; i++) {
+      const p = this.board[i];
+      if (p === 0 || i === animTo) continue;
+      const pt = this.pos(i);
+      this.drawPiece(g, pt.x, pt.y, p, i === this.selected ? 1.06 : 1);
+    }
+
+    if (this.selected >= 0 && this.board[this.selected] !== 0) {
+      const sp = this.pos(this.selected), a = 0.55 + 0.35 * Math.sin(this.pulse * 2.6);
+      g.save(); g.beginPath(); g.arc(sp.x, sp.y, cell * 0.44 * 1.16, 0, Math.PI * 2);
+      g.strokeStyle = `rgba(230,168,58,${a})`; g.lineWidth = 3;
+      g.shadowColor = 'rgba(230,168,58,0.9)'; g.shadowBlur = 12; g.stroke(); g.restore();
+    }
+
+    for (let i = 0; i < this.targets.length; i++) {
+      const ts = this.targets[i], tp = this.pos(ts);
+      g.save();
+      if (this.board[ts] !== 0) {
+        g.beginPath(); g.arc(tp.x, tp.y, cell * 0.44 * 1.14, 0, Math.PI * 2);
+        g.strokeStyle = 'rgba(202,74,52,0.85)'; g.lineWidth = 3.2;
+        g.setLineDash([cell * 0.16, cell * 0.12]); g.stroke();
+      } else {
+        g.beginPath(); g.arc(tp.x, tp.y, cell * 0.13, 0, Math.PI * 2);
+        g.fillStyle = 'rgba(94,62,26,0.42)'; g.fill();
+      }
+      g.restore();
+    }
+
+    if (this.anim) {
+      const an = this.anim, k = Math.min(1, (Date.now() - an.t0) / an.dur);
+      const e = 1 - Math.pow(1 - k, 3), a1 = this.pos(an.from), a2 = this.pos(an.to);
+      const x = a1.x + (a2.x - a1.x) * e, y = a1.y + (a2.y - a1.y) * e;
+      const lift = Math.sin(Math.PI * e) * cell * 0.10;
+      this.drawPiece(g, x, y - lift, an.piece, 1 + Math.sin(Math.PI * e) * 0.07);
+      if (k >= 1) this.anim = null;
+    }
+  }
+
+  animateMove(from, to, piece, dur = 200) {
+    this.anim = { from, to, piece, t0: Date.now(), dur };
+    this.requestRender();
+  }
+
+  setFlipped(f) {
+    this.flipped = Boolean(f);
+    this._bg = null;
+    this.requestRender();
+  }
+}
+// === MODULE_END: RENDERER ===
+
+// === MODULE_START: SOUND ===
+/**
+ * 模組 E.2 · WebAudio 合成音效模組（快取雜訊緩衝，零外部音檔）
+ */
+const XiangqiSound = {
+  enabled: true,
+  ctx: null,
+  _noiseCache: {},
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  },
+  tone(freq, dur, type = 'sine', gain = 0.18, delay = 0) {
+    if (!this.enabled || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime + delay;
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(c.destination);
+    osc.start(t); osc.stop(t + dur + 0.02);
+  },
+  noise(dur, gain = 0.12, freq = 1600) {
+    if (!this.enabled || !this.ctx) return;
+    const c = this.ctx, key = `${c.sampleRate}:${dur}`;
+    let buf = this._noiseCache[key];
+    if (!buf) {
+      const n = Math.floor(c.sampleRate * dur);
+      buf = c.createBuffer(1, n, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5);
+      this._noiseCache[key] = buf;
+    }
+    const src = c.createBufferSource(); src.buffer = buf;
+    const flt = c.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = freq;
+    const g = c.createGain(); g.gain.value = gain;
+    src.connect(flt); flt.connect(g); g.connect(c.destination);
+    src.start();
+  },
+  select()  { this.tone(520, 0.05, 'sine', 0.07); },
+  move()    { this.noise(0.06, 0.10, 2200); this.tone(320, 0.08, 'triangle', 0.10); },
+  capture() { this.noise(0.13, 0.20, 900);  this.tone(150, 0.18, 'square', 0.10); },
+  check()   { this.tone(880, 0.16, 'sine', 0.16); this.tone(1180, 0.22, 'sine', 0.14, 0.09); },
+  win()     { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.30, 'sine', 0.14, i * 0.10)); },
+  lose()    { [523, 440, 349, 262].forEach((f, i) => this.tone(f, 0.34, 'sine', 0.13, i * 0.11)); }
+};
+// === MODULE_END: SOUND ===
+
+// === MODULE_START: FIREBASE_SERVICE ===
+/**
+ * 模組 A / E.1 / F · Firebase Auth + RTDB + 重連校準 + Presence + 交易包裝
+ */
+function generateConnId() {
+  return 'tab_' + (crypto.randomUUID
+    ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+    : Array.from({ length: 16 }, () => Math.floor(Math.random() * 36).toString(36)).join(''));
+}
+
+function generateRoomCode() {
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += ROOM_ID_CHARSET[Math.floor(Math.random() * ROOM_ID_CHARSET.length)];
+  }
+  return code;
+}
+
+function createFirebaseService(onStateChange) {
+  const connId = generateConnId();
+  let app = null, auth = null, db = null;
+  let currentUid = null;
+  let isConnected = false;
+  let isTimeSynced = false;
+  let serverOffset = 0;
+  let offsetUnsub = null;
+  let roomUnsub = null;
+  let presenceUnsub = null;
+  let presenceBoundKey = null;
+  let presenceRefPath = null;
+  let currentRoomId = null;
+  let isJoining = false;
+  let txBusy = false;
+
+  function getSnapshotState() {
+    return {
+      configReady: isConfigReady(FIREBASE_CONFIG),
+      uid: currentUid,
+      roomId: currentRoomId,
+      connId,
+      isConnected,
+      isTimeSynced,
+      serverOffset,
+      presenceBoundKey,
+      isJoining,
+      txBusy
+    };
+  }
+
+  function syncedNow() { return Date.now() + serverOffset; }
+
+  function diagnoseFirebaseError(err) {
+    const code = String(err?.code || err?.message || '').toUpperCase();
+    if (code.includes('PERMISSION_DENIED')) {
+      return '遭安全規則拒絕：可能原因包含 (1) 未匿名登入 (2) 觀戰者嘗試寫入 (3) 請求/步數已過時競態 (4) lastMoveAt 超出伺服器容差（本機時鐘異常或剛重連）(5) 非法盤面／欄位格式。';
+    }
+    if (code.includes('UNAUTHORIZED-DOMAIN')) {
+      return 'Firebase Auth 網域未授權：若本機使用 127.0.0.1，請改用 http://localhost:<port>；線上環境請至 Authentication > Settings > Authorized domains 新增網域。';
+    }
+    if (code.includes('OPERATION-NOT-ALLOWED')) {
+      return '請至 Firebase Console > Authentication > Sign-in method 啟用「Anonymous（匿名）」登入。';
+    }
+    if (code.includes('NETWORK') || code.includes('DISCONNECT')) {
+      return '網路連線異常或中斷，請待連線恢復後再試。';
+    }
+    return '';
+  }
+
+  function summarizeRoomForLog(d) {
+    if (!d) return null;
+    return {
+      status: d.status,
+      turn: d.turn,
+      movesLen: Xiangqi.getSortedMoves(d).length,
+      paused: Boolean(d.timers?.paused),
+      redTimeMs: d.timers?.redTimeMs,
+      blackTimeMs: d.timers?.blackTimeMs,
+      lastMoveAtType: typeof d.timers?.lastMoveAt,
+      undoStatus: d.undoRequest?.status,
+      drawStatus: d.drawRequest?.status,
+      hasBlack: Boolean(d.players?.black)
+    };
+  }
+
+  /** 重連時必須解除並重掛 .info/serverTimeOffset，避免偏差不變時永遠不回呼而卡死 */
+  function attachServerTimeOffset() {
+    if (!db) return;
+    if (offsetUnsub) {
+      try { offsetUnsub(); } catch (_) {}
+      offsetUnsub = null;
+    }
+    DebugLog.info('SYNC', 'OFFSET_ATTACH', '掛載 .info/serverTimeOffset 監聽');
+    offsetUnsub = onValue(ref(db, '.info/serverTimeOffset'), (snap) => {
+      const val = snap.val();
+      if (isConnected && typeof val === 'number') {
+        serverOffset = val;
+        isTimeSynced = true;
+        DebugLog.info('SYNC', 'TIME_SYNCED', `伺服器時間已校準 (offset=${val}ms)`);
+        if (Math.abs(val) > 5000) {
+          DebugLog.warn('SYNC', 'CLOCK_SKEW_WARN', `偵測本機與伺服器時鐘偏差較大 (${val}ms)，所有交易皆依校準時間計算`, { serverOffset: val });
+        }
+        onStateChange({ type: 'sync' });
+      }
+    }, (err) => {
+      DebugLog.error('SYNC', 'OFFSET_ERR', '讀取 serverTimeOffset 失敗', err);
+    });
+  }
+
+  async function syncPresence(roomId, myColor) {
+    if (!db || !currentUid || !roomId) return;
+    if (myColor !== 'red' && myColor !== 'black') return;
+    if (!isConnected) return;
+
+    const targetKey = `${roomId}:${currentUid}:${connId}`;
+    if (presenceBoundKey === targetKey) return;
+
+    presenceBoundKey = targetKey;
+    const connRef = ref(db, `presence/${roomId}/${currentUid}/${connId}`);
+    presenceRefPath = `presence/${roomId}/${currentUid}/${connId}`;
+    DebugLog.info('PRESENCE', 'BIND_START', `綁定在線節點 ${presenceRefPath}`);
+    try {
+      await onDisconnect(connRef).remove();
+      if (currentRoomId !== roomId) {
+        if (presenceBoundKey === targetKey) {
+          presenceBoundKey = null;
+          presenceRefPath = null;
+        }
+        DebugLog.info('PRESENCE', 'BIND_ABORTED_LEFT', `離房後中止舊房在線寫入 (${roomId})`);
+        return;
+      }
+      await set(connRef, true);
+      DebugLog.info('PRESENCE', 'BIND_OK', `在線燈號已寫入 (${myColor})`);
+    } catch (err) {
+      if (presenceBoundKey === targetKey) {
+        presenceBoundKey = null;
+        presenceRefPath = null;
+      }
+      DebugLog.warn('PRESENCE', 'BIND_FAIL', '綁定在線節點失敗，待下一次 snapshot 重試', err);
+    }
+  }
+
+  async function leaveRoom() {
+    DebugLog.info('ROOM', 'LEAVE_START', `離開房間 ${currentRoomId || '(無)'}`);
+    if (roomUnsub) { try { roomUnsub(); } catch (_) {} roomUnsub = null; }
+    if (presenceUnsub) { try { presenceUnsub(); } catch (_) {} presenceUnsub = null; }
+    const oldPath = presenceRefPath;
+    presenceBoundKey = null;
+    presenceRefPath = null;
+    currentRoomId = null;
+    isJoining = false;
+    onStateChange({ type: 'left' });
+    DebugLog.info('ROOM', 'LEAVE_DONE', '已清理監聽與本地狀態並返回大廳');
+    if (oldPath && db) {
+      const connRef = ref(db, oldPath);
+      onDisconnect(connRef).cancel().catch((e) => DebugLog.warn('PRESENCE', 'CANCEL_ERR', '背景 cancel onDisconnect 失敗', e));
+      remove(connRef).catch((e) => DebugLog.warn('PRESENCE', 'REMOVE_ERR', '背景 remove presence 失敗', e));
+    }
+  }
+
+  async function runLoggedTx(txName, path, reducerFn, ctxBuilder) {
+    if (!db || !currentUid) return { committed: false, reason: 'not_ready' };
+    if (txBusy) {
+      DebugLog.warn('TX', `${txName}_BLOCKED`, '已有進行中之交易，略過重複點擊');
+      return { committed: false, reason: 'tx_busy' };
+    }
+    txBusy = true;
+    onStateChange({ type: 'txState' });
+    const dbRef = ref(db, path);
+    const t0 = Date.now();
+    let attemptCount = 0;
+    let sawNullFirstPass = false;
+    let lastBeforeSummary = null;
+    let lastReducerDebug = undefined;
+    let lastAbortReason = '';
+    let lastMeta = '';
+    DebugLog.info('TX', `${txName}_START`, `發起交易 path=${path}`);
+
+    try {
+      const res = await runTransaction(dbRef, (currentData) => {
+        attemptCount++;
+        if (attemptCount === 1 && currentData === null) sawNullFirstPass = true;
+        lastBeforeSummary = summarizeRoomForLog(currentData);
+        if (attemptCount > 1) {
+          DebugLog.debug('TX', `${txName}_RETRY`, `交易重試第 ${attemptCount} 次`, { before: lastBeforeSummary });
+        }
+        const ctx = ctxBuilder();
+        const out = reducerFn(currentData, ctx);
+        if (!out || !out.commit) {
+          lastAbortReason = (out && out.reason) || 'aborted';
+          lastMeta = '';
+          lastReducerDebug = undefined;
+          return; // 回傳 undefined 中止交易，絕不回傳 null 刪房
+        }
+        lastMeta = out.meta || '';
+        lastReducerDebug = out.debug;
+        lastAbortReason = '';
+        return out.data;
+      });
+
+      const durationMs = Date.now() - t0;
+      if (res.committed) {
+        DebugLog.info('TX', `${txName}_COMMITTED`, `交易提交成功 (${lastMeta || 'ok'})`, {
+          attempts: attemptCount,
+          durationMs,
+          meta: lastMeta || 'ok',
+          debug: lastReducerDebug
+        });
+        return { committed: true, meta: lastMeta, debug: lastReducerDebug, snapshotVal: res.snapshot.val() };
+      }
+      DebugLog.warn('TX', `${txName}_ABORTED`, `交易中止：${lastAbortReason || '未變更'}`, {
+        attempts: attemptCount,
+        durationMs,
+        reason: lastAbortReason || 'aborted',
+        sawNullFirstPass,
+        before: lastBeforeSummary
+      });
+      return { committed: false, reason: lastAbortReason || 'aborted' };
+    } catch (err) {
+      const durationMs = Date.now() - t0;
+      const hint = diagnoseFirebaseError(err);
+      DebugLog.error('TX', `${txName}_ERROR`, `交易失敗：${err.code || err.message || 'unknown'}`, {
+        attempts: attemptCount,
+        durationMs,
+        code: err.code || undefined,
+        message: err.message,
+        uid: currentUid,
+        before: lastBeforeSummary,
+        hint: hint || undefined
+      });
+      return { committed: false, error: err };
+    } finally {
+      txBusy = false;
+      onStateChange({ type: 'txState' });
+    }
+  }
+
+  function subscribeRoom(roomId) {
+    if (!db || !currentUid) return;
+    if (!ROOM_ID_RE.test(roomId)) {
+      DebugLog.warn('ROOM', 'INVALID_CODE', `無效房號格式：${roomId}`);
+      onStateChange({ type: 'invalidCode', roomId });
+      return;
+    }
+
+    const prevId = currentRoomId;
+    if (prevId && prevId !== roomId) {
+      DebugLog.info('ROOM', 'SWITCH', `切換訂閱房間 ${prevId} -> ${roomId}`);
+      if (presenceRefPath) {
+        const oldRef = ref(db, presenceRefPath);
+        onDisconnect(oldRef).cancel().catch((e) => DebugLog.warn('PRESENCE', 'CANCEL_ERR', '切房背景 cancel onDisconnect 失敗', e));
+        remove(oldRef).catch((e) => DebugLog.warn('PRESENCE', 'REMOVE_ERR', '切房背景 remove presence 失敗', e));
+      }
+      presenceBoundKey = null;
+      presenceRefPath = null;
+      isJoining = false;
+      onStateChange({ type: 'roomSwitch', from: prevId, to: roomId });
+    }
+
+    currentRoomId = roomId;
+    if (roomUnsub) { try { roomUnsub(); } catch (_) {} roomUnsub = null; }
+    if (presenceUnsub) { try { presenceUnsub(); } catch (_) {} presenceUnsub = null; }
+
+    let lastDiffSig = '';
+    let lastPresenceDiffSig = '';
+    DebugLog.info('ROOM', 'SUBSCRIBE', `開始訂閱 /rooms/${roomId} 與 /presence/${roomId}`);
+    roomUnsub = onValue(ref(db, `rooms/${roomId}`), (snap) => {
+      const room = snap.val();
+      const summary = summarizeRoomForLog(room);
+      const diffSig = room
+        ? JSON.stringify({
+            s: summary.status, t: summary.turn, m: summary.movesLen, p: summary.paused,
+            u: summary.undoStatus, d: summary.drawStatus, w: room.winner, wr: room.winReason, b: summary.hasBlack
+          })
+        : 'null';
+      if (diffSig !== lastDiffSig) {
+        lastDiffSig = diffSig;
+        DebugLog.info('ROOM', 'STATE_DIFF', `房間狀態更新 (${room ? room.status : 'null'})`, summary);
+      } else {
+        DebugLog.debug('ROOM', 'SNAPSHOT', `收到房間快照 (${room ? room.status : 'null'})`, summary);
+      }
+      onStateChange({ type: 'room', roomId, room });
+    }, (err) => {
+      DebugLog.error('ROOM', 'ROOM_SUB_ERR', '讀取房間監聽失敗', { code: err?.code, message: err?.message, hint: diagnoseFirebaseError(err) });
+      onStateChange({ type: 'roomError', error: err });
+    });
+
+    presenceUnsub = onValue(ref(db, `presence/${roomId}`), (snap) => {
+      const p = snap.val() || {};
+      const uidSummaries = {};
+      for (const k of Object.keys(p)) {
+        uidSummaries[k.slice(0, 6)] = p[k] ? Object.keys(p[k]).length : 0;
+      }
+      const pSig = JSON.stringify(uidSummaries);
+      if (pSig !== lastPresenceDiffSig) {
+        lastPresenceDiffSig = pSig;
+        DebugLog.info('PRESENCE', 'DIFF', '在線名單變更', uidSummaries);
+      }
+      onStateChange({ type: 'presence', roomId, presence: p });
+    }, (err) => {
+      DebugLog.warn('PRESENCE', 'SUB_ERR', '讀取在線監聽失敗', err);
+    });
+  }
+
+  async function createRoom(timeKey) {
+    if (!db || !currentUid) return { ok: false, reason: 'auth_not_ready' };
+    const tc = TIME_CONTROLS[timeKey] || TIME_CONTROLS['10+5'];
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const code = generateRoomCode();
+      const res = await runLoggedTx(
+        'CREATE_ROOM',
+        `rooms/${code}`,
+        TxReducers.createRoom,
+        () => ({ uid: currentUid, initialMs: tc.initialMs, incrementMs: tc.incrementMs, ts: serverTimestamp() })
+      );
+      if (res.committed) {
+        return { ok: true, roomId: code };
+      }
+      if (res.error) return { ok: false, error: res.error };
+      DebugLog.warn('ROOM', 'CREATE_COLLISION', `房號 ${code} 已存在，重試 (${attempt}/5)`);
+    }
+    return { ok: false, reason: 'collision_exhausted' };
+  }
+
+  async function attemptJoinAsBlack(roomId) {
+    if (isJoining || !db || !currentUid) return;
+    isJoining = true;
+    onStateChange({ type: 'joining', value: true });
+    try {
+      const res = await runLoggedTx(
+        'JOIN_ROOM',
+        `rooms/${roomId}`,
+        TxReducers.joinRoom,
+        () => ({ uid: currentUid, ts: serverTimestamp() })
+      );
+      if (res.committed) {
+        await syncPresence(roomId, 'black');
+      }
+    } finally {
+      isJoining = false;
+      onStateChange({ type: 'joining', value: false });
+    }
+  }
+
+  function boot() {
+    if (typeof window !== 'undefined') {
+      const envInfo = {
+        protocol: window.location?.protocol,
+        host: window.location?.host,
+        pathname: window.location?.pathname,
+        hasRoomParam: new URLSearchParams(window.location?.search || '').has('room'),
+        online: typeof navigator !== 'undefined' ? navigator.onLine : undefined,
+        dpr: window.devicePixelRatio || 1,
+        connId
+      };
+      DebugLog.info('BOOT', 'ENV_CHECK', '啟動環境檢查', envInfo);
+      if (envInfo.protocol === 'file:') {
+        DebugLog.warn('BOOT', 'FILE_PROTOCOL', '目前使用 file:// 開啟；ES Module 與 Firebase 匿名登入必須透過 http://localhost:<port> 或 Firebase Hosting 執行');
+      } else if (window.location?.hostname === '127.0.0.1') {
+        DebugLog.warn('BOOT', 'IP_HOST_WARN', '目前網址為 127.0.0.1；Firebase Auth 預設僅授權 localhost，若登入失敗請改用 http://localhost:<port>');
+      }
+      window.addEventListener('online', () => DebugLog.info('SYNC', 'BROWSER_ONLINE', '瀏覽器網路恢復上線'));
+      window.addEventListener('offline', () => DebugLog.warn('SYNC', 'BROWSER_OFFLINE', '瀏覽器偵測離線'));
+      if (typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', () => {
+          DebugLog.debug('SYNC', 'VISIBILITY', `分頁可見度切換為 ${document.visibilityState}`);
+        });
+      }
+    }
+
+    if (!isConfigReady(FIREBASE_CONFIG)) {
+      DebugLog.warn('BOOT', 'CONFIG_NOT_SET', 'FIREBASE_CONFIG 尚未填入真實專案設定，跳過連線初始化');
+      onStateChange({ type: 'configMissing' });
+      return;
+    }
+    try {
+      app = initializeApp(FIREBASE_CONFIG);
+      auth = getAuth(app);
+      db = getDatabase(app);
+      DebugLog.info('BOOT', 'FIREBASE_INIT', `Firebase 初始化完成 (projectId=${FIREBASE_CONFIG.projectId})`);
+    } catch (err) {
+      DebugLog.error('BOOT', 'FIREBASE_INIT_ERR', 'Firebase 初始化失敗', err);
+      onStateChange({ type: 'bootError', error: err });
+      return;
+    }
+
+    onValue(ref(db, '.info/connected'), (snap) => {
+      const next = Boolean(snap.val());
+      isConnected = next;
+      if (!next) {
+        isTimeSynced = false;
+        presenceBoundKey = null;
+        DebugLog.warn('SYNC', 'DISCONNECTED', 'RTDB 連線中斷，已重設 isTimeSynced 與 presenceBoundKey');
+        onStateChange({ type: 'connection', connected: false });
+      } else {
+        DebugLog.info('SYNC', 'CONNECTED', 'RTDB 已連線，重新校準伺服器時間');
+        attachServerTimeOffset();
+        onStateChange({ type: 'connection', connected: true });
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUid = user.uid;
+        DebugLog.info('AUTH', 'AUTH_READY', `匿名身分就緒 uid=${currentUid}`);
+        onStateChange({ type: 'authReady', uid: currentUid });
+      } else {
+        DebugLog.info('AUTH', 'SIGN_IN_ANON', '呼叫 signInAnonymously()');
+        try {
+          await signInAnonymously(auth);
+        } catch (err) {
+          DebugLog.error('AUTH', 'SIGN_IN_ERR', '匿名登入失敗', {
+            code: err?.code,
+            message: err?.message,
+            hint: diagnoseFirebaseError(err) || '請確認 Firebase Auth Anonymous 與網域授權 localhost'
+          });
+          onStateChange({ type: 'authError', error: err });
+        }
+      }
+    });
+  }
+
+  return {
+    boot,
+    createRoom,
+    subscribeRoom,
+    attemptJoinAsBlack,
+    leaveRoom,
+    syncPresence,
+    runLoggedTx,
+    syncedNow,
+    serverTimestamp,
+    getSnapshotState,
+    getUid: () => currentUid,
+    getRoomId: () => currentRoomId,
+    isConnected: () => isConnected,
+    isTimeSynced: () => isTimeSynced,
+    isJoining: () => isJoining,
+    isTxBusy: () => txBusy
+  };
+}
+// === MODULE_END: FIREBASE_SERVICE ===
+
+// === MODULE_START: APP_CONTROLLER ===
+/**
+ * 模組 D / 介面控制層
+ * 負責：
+ * 1. liveRoom / sandboxState / replayState 嚴格隔離
+ * 2. 推演歷史堆疊（依規＋自由擺子皆可「推演上一步」）
+ * 3. 真實狀態切換連動（waiting->playing、finished->playing、playing->finished 自動退出推演/覆盤）
+ * 4. 100ms 本機計時器顯示 + 2 秒節流超時仲裁
+ * 5. DebugDrawer 即時面板渲染與匯出
+ */
+(() => {
+  const $ = (id) => document.getElementById(id);
+  DebugLog.bindGlobalErrorHandlers();
+  DebugLog.info('BOOT', 'APP_START', '頁面載入完成，準備初始化棋盤與服務');
+
+  let renderer = null;
+  let boardWrap = null;
+  let selectedTimeKey = '10+5';
+  let useHalfwidth = false;
+
+  // 真實房間快照與本機互動暫存
+  let liveRoom = null;
+  let livePresence = {};
+  let roomConsistencyOk = true;
+  let prevRoomStatus = null;
+  let prevMyColor = null;
+  let prevRoomBoard = null;
+  let prevRoomIdForMoves = null;
+  let prevMovesLen = null;
+  let lastLocalAnimatedMoveCount = -1;
+  let lastClockDomSig = '';
+  let lastBlockedLogAt = 0;
+  let liveSelected = -1;
+  let liveTargets = [];
+  let lastTimeoutAttemptAt = 0;
+
+  // 覆盤狀態（僅 status === 'finished' 啟用）
+  const replayState = { step: null };
+
+  // 本機雙子模式推演狀態（絕不寫入 Firebase）
+  const sandboxState = {
+    active: false,
+    subMode: 'rules', // 'rules' | 'free'
+    board: Int8Array.from(Xiangqi.START),
+    side: Xiangqi.RED,
+    captured: { 1: [], '-1': [] },
+    selected: -1,
+    targets: [],
+    lastMove: null,
+    reserve: [],
+    reserveIndex: -1,
+    history: [], // 推演步驟快照堆疊（支援依規與自由擺子上一步）
+    originBoard: null,
+    originSide: Xiangqi.RED,
+    originCaptured: { 1: [], '-1': [] },
+    originLastMove: null,
+    originStep: null,
+    enteredMovesLen: 0,
+    enteredBoardStr: Xiangqi.INITIAL_BOARD_STR
+  };
+
+  function cloneCaptured(cap) {
+    return {
+      1: (cap && cap['1']) ? cap['1'].slice() : [],
+      '-1': (cap && cap['-1']) ? cap['-1'].slice() : []
+    };
+  }
+
+  function removeOneCaptured(capObj, piece) {
+    const key = String(Xiangqi.sideOf(piece));
+    const arr = capObj[key];
+    if (!arr) return;
+    const idx = arr.lastIndexOf(piece);
+    if (idx >= 0) arr.splice(idx, 1);
+  }
+
+  function computeCapturedFromMoves(moves) {
+    const cap = { 1: [], '-1': [] };
+    for (const mv of moves) {
+      if (mv && mv.captured) {
+        const p = Xiangqi.charToPiece(mv.captured);
+        if (p !== Xiangqi.EMPTY) cap[String(Xiangqi.sideOf(p))].push(p);
+      }
+    }
+    return cap;
+  }
+
+  function sideLabel(colorOrSide) {
+    return (colorOrSide === 'red' || colorOrSide === Xiangqi.RED) ? '紅方' : '黑方';
+  }
+
+  function needTimeSyncGuard(room) {
+    return Boolean(room && (room.timeControl?.initialMs || 0) > 0 && !fb.isTimeSynced());
+  }
+
+  function logBlockedAction(reason, extra) {
+    const now = Date.now();
+    if (now - lastBlockedLogAt < 1000) return;
+    lastBlockedLogAt = now;
+    DebugLog.debug('UI', 'ACTION_BLOCKED', `操作被攔截：${reason}`, extra);
+  }
+
+  function formatEndgameSummary(room) {
+    const winMap = { red: '紅方勝', black: '黑方勝', draw: '雙方和棋' };
+    const reasonMap = {
+      checkmate: '絕殺',
+      stalemate: '困斃',
+      timeout: '超時',
+      resign: '認輸',
+      draw: '協議和棋'
+    };
+    const w = winMap[room.winner] || '對局結束';
+    const r = reasonMap[room.winReason] || '';
+    return r ? `${w}（${r}）` : w;
+  }
+
+  function runSelfDiagnostics(writeToLog = true) {
+    const snap = fb.getSnapshotState();
+    const myColor = getMyColor();
+    const movesLen = liveRoom ? Xiangqi.getSortedMoves(liveRoom).length : 0;
+    const cons = liveRoom ? Xiangqi.validateRoomConsistency(liveRoom) : { ok: true, reason: '未在房間內' };
+    const counts = DebugLog.getCounts();
+    const timers = liveRoom?.timers || null;
+    const report = {
+      origin: {
+        protocol: window.location?.protocol,
+        host: window.location?.host,
+        secureForAuth: window.location?.protocol === 'https:' || window.location?.hostname === 'localhost'
+      },
+      configReady: snap.configReady,
+      hasAsiaDatabaseUrl: String(FIREBASE_CONFIG.databaseURL || '').includes('asia-southeast1'),
+      uid: snap.uid || null,
+      connId: snap.connId,
+      isConnected: snap.isConnected,
+      isTimeSynced: snap.isTimeSynced,
+      serverOffsetMs: snap.serverOffset,
+      clockSkewAlert: Math.abs(snap.serverOffset) > 5000,
+      roomId: snap.roomId || null,
+      roomStatus: liveRoom?.status || null,
+      myColor,
+      movesLen,
+      presenceBoundKey: snap.presenceBoundKey,
+      consistencyOk: cons.ok,
+      consistencyReason: cons.ok ? null : cons.reason,
+      timersValid: !timers || typeof timers.lastMoveAt === 'number',
+      paused: Boolean(timers?.paused),
+      sandboxActive: sandboxState.active,
+      logCounts: counts
+    };
+    if (writeToLog) {
+      DebugLog.info('BOOT', 'SELF_DIAG', '執行一鍵自我診斷', report);
+    }
+    return report;
+  }
+
+  function updateStatus(text, kind = '') {
+    const el = $('status');
+    el.textContent = text;
+    el.className = 'status' + (kind ? ` ${kind}` : '');
+  }
+
+  function setNetBadge(text, cls) {
+    $('netText').textContent = text;
+    $('netDot').className = 'net-dot' + (cls ? ` ${cls}` : '');
+  }
+
+  function fmtClock(ms, isCountdown) {
+    if (!isCountdown) return '無計時';
+    const safe = Math.max(0, ms);
+    if (safe < 30000) {
+      const sec = Math.floor(safe / 1000);
+      const tenths = Math.floor((safe % 1000) / 100);
+      return `00:${String(sec).padStart(2, '0')}.${tenths}`;
+    }
+    const s = Math.ceil(safe / 1000);
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+
+  function computeRepetitionAndIdle(moves) {
+    const counts = {};
+    const board = Int8Array.from(Xiangqi.START);
+    let turn = Xiangqi.RED;
+    let idle = 0;
+    counts[Xiangqi.positionKey(board, turn)] = 1;
+    for (const mv of moves) {
+      const f = Xiangqi.sq(mv.from[0], mv.from[1]), t = Xiangqi.sq(mv.to[0], mv.to[1]);
+      const cap = board[t];
+      board[t] = board[f]; board[f] = Xiangqi.EMPTY;
+      turn = -turn;
+      const k = Xiangqi.positionKey(board, turn);
+      counts[k] = (counts[k] || 0) + 1;
+      idle = cap !== Xiangqi.EMPTY ? 0 : (idle + 1);
+    }
+    return { curCount: counts[Xiangqi.positionKey(board, turn)] || 1, idle };
+  }
+
+  /** 推導當前登入者身分（v11 規範：絕不快取，每次即時計算） */
+  function getMyColor() {
+    return TxReducers.deriveColor(liveRoom, fb.getUid());
+  }
+
+  function renderDebugDrawer() {
+    const badge = $('debugBadge');
+    const counts = DebugLog.getCounts();
+    badge.textContent = String(counts.total);
+    badge.classList.toggle('has-err', counts.errors > 0);
+    badge.classList.toggle('has-warn', counts.errors === 0 && counts.warns > 0);
+
+    if (!$('debugDrawer').classList.contains('on')) return;
+    const snap = fb.getSnapshotState();
+    const myColor = getMyColor();
+    const movesLen = liveRoom ? Xiangqi.getSortedMoves(liveRoom).length : 0;
+    $('dbgStateBar').textContent =
+      `uid=${snap.uid || '-'} | room=${snap.roomId || '-'} | myColor=${myColor} | status=${liveRoom?.status || '-'} | ` +
+      `turn=${liveRoom?.turn || '-'} | conn=${snap.isConnected} | synced=${snap.isTimeSynced} | offset=${snap.serverOffset}ms | ` +
+      `moves=${movesLen} | paused=${Boolean(liveRoom?.timers?.paused)} | sandbox=${sandboxState.active}(${sandboxState.subMode})`;
+
+    const rows = DebugLog.getEntries({
+      level: $('dbgLevelSel').value,
+      module: $('dbgModuleSel').value
+    });
+    const list = $('dbgList');
+    const wasNearBottom = (list.scrollHeight - list.scrollTop - list.clientHeight) <= 40;
+    list.innerHTML = '';
+    for (let i = Math.max(0, rows.length - 200); i < rows.length; i++) {
+      const e = rows[i];
+      const div = document.createElement('div');
+      div.className = `dbg-row ${e.level}`;
+      div.innerHTML = `<span class="dbg-ts">${e.timeStr}</span><span class="dbg-lvl">${e.level}</span><span class="dbg-mod">${e.module}</span><div><span>[${e.event}] </span></div>`;
+      const msgNode = document.createTextNode(e.message);
+      div.lastChild.appendChild(msgNode);
+      if (e.dataText) {
+        const pre = document.createElement('span');
+        pre.className = 'dbg-data';
+        pre.textContent = e.dataText;
+        div.lastChild.appendChild(pre);
+      }
+      list.appendChild(div);
+    }
+    if (wasNearBottom) list.scrollTop = list.scrollHeight;
+  }
+
+  const fb = createFirebaseService((ev) => {
+    if (ev.type === 'configMissing') {
+      $('setupBanner').classList.add('on');
+      setNetBadge('尚未設定 Firebase（僅可本機推演）', 'err');
+    } else if (ev.type === 'authReady') {
+      setNetBadge(`已匿名登入 (${ev.uid.slice(0, 6)}…)`, 'ok');
+      const roomParam = new URLSearchParams(window.location.search).get('room');
+      if (roomParam) {
+        const code = roomParam.trim().toUpperCase();
+        $('roomInput').value = code;
+        fb.subscribeRoom(code);
+      }
+    } else if (ev.type === 'authError' || ev.type === 'bootError') {
+      setNetBadge('連線初始化失敗，請查看除錯日誌', 'err');
+      updateStatus('Firebase 登入或初始化失敗（請確認本機測試網址為 localhost 與 Anonymous Auth 已啟用）。', 'check');
+    } else if (ev.type === 'connection') {
+      if (ev.connected) {
+        if (liveRoom) fb.syncPresence(fb.getRoomId(), getMyColor());
+      } else {
+        setNetBadge('連線中斷，等待恢復…', 'err');
+      }
+    } else if (ev.type === 'sync') {
+      if (liveRoom) setNetBadge(`已連線 · 時間已校準`, 'ok');
+    } else if (ev.type === 'invalidCode') {
+      updateStatus(`房號格式不正確：${ev.roomId}`, 'check');
+      renderAll();
+      return;
+    } else if (ev.type === 'room') {
+      handleRoomSnapshot(ev.roomId, ev.room);
+      return;
+    } else if (ev.type === 'presence') {
+      livePresence = ev.presence || {};
+    } else if (ev.type === 'roomSwitch' || ev.type === 'left') {
+      liveRoom = null;
+      livePresence = {};
+      roomConsistencyOk = true;
+      prevRoomStatus = null;
+      prevMyColor = null;
+      prevRoomBoard = null;
+      prevRoomIdForMoves = null;
+      prevMovesLen = null;
+      lastLocalAnimatedMoveCount = -1;
+      liveSelected = -1;
+      liveTargets = [];
+      replayState.step = null;
+      exitSandbox(true);
+      $('overlay').classList.remove('on');
+      $('confirmOverlay').classList.remove('on');
+      if (ev.type === 'left') {
+        history.replaceState(null, '', window.location.pathname);
+        updateStatus('已返回大廳，請建立新對局或輸入 6 碼房號加入。', '');
+      }
+    }
+    renderAll();
+  });
+
+  function verifyRematchReset(room) {
+    const movesLen = Xiangqi.getSortedMoves(room).length;
+    return (
+      room.board === Xiangqi.INITIAL_BOARD_STR &&
+      room.turn === 'red' &&
+      movesLen === 0 &&
+      !room.lastMove &&
+      !room.winner &&
+      !room.winReason &&
+      room.timers?.paused !== true &&
+      room.undoRequest?.status !== 'pending' &&
+      room.drawRequest?.status !== 'pending' &&
+      !room.rematchRequest?.red &&
+      !room.rematchRequest?.black
+    );
+  }
+
+  function handleRoomSnapshot(roomId, room) {
+    if (!room) {
+      liveRoom = null;
+      roomConsistencyOk = true;
+      prevRoomStatus = null;
+      prevMyColor = null;
+      prevRoomBoard = null;
+      prevRoomIdForMoves = null;
+      prevMovesLen = null;
+      lastLocalAnimatedMoveCount = -1;
+      liveSelected = -1;
+      liveTargets = [];
+      exitSandbox(true);
+      replayState.step = null;
+      setNetBadge(`找不到房間 ${roomId}`, 'err');
+      updateStatus(`找不到房間 ${roomId}，請確認房號或建立新對局。`, 'check');
+      renderAll();
+      return;
+    }
+
+    liveRoom = room;
+    const myColor = getMyColor();
+    const moves = Xiangqi.getSortedMoves(room);
+
+    // 1. 盤面／棋譜一致性防呆（v11 §5.0.1 #3）
+    const cons = Xiangqi.validateRoomConsistency(room);
+    roomConsistencyOk = cons.ok;
+    if (!cons.ok) {
+      DebugLog.error('RULES', 'CONSISTENCY_FAIL', cons.reason, { roomId, status: room.status, turn: room.turn, movesLen: moves.length });
+      $('consistencyText').textContent = `房間資料不一致（${cons.reason}），已鎖定落子與改寫操作，請重新整理或返回大廳開新局。`;
+    }
+
+    // 2. 黑方自動入座（必須於 onValue 首次取得有效 waiting 資料後觸發）
+    if (room.status === 'waiting' && !room.players?.black && room.players?.red !== fb.getUid() && !fb.isJoining()) {
+      DebugLog.info('ROOM', 'AUTO_JOIN', `偵測等待中房間 ${roomId}，觸發黑方入座`);
+      fb.attemptJoinAsBlack(roomId);
+    }
+
+    // 3. 在線燈號綁定（僅紅黑玩家）
+    if (myColor === 'red' || myColor === 'black') {
+      fb.syncPresence(roomId, myColor);
+    }
+
+    // 4. 身分變更（黑方入座／再來一局換色）自動對齊棋盤視角
+    if (myColor !== prevMyColor) {
+      if (myColor === 'black') renderer.setFlipped(true);
+      else if (myColor === 'red' || myColor === 'spectator') renderer.setFlipped(false);
+      $('btnFlip').classList.toggle('active', renderer.flipped);
+      prevMyColor = myColor;
+    }
+
+    // 5. 若盤面異動、回合變更或非進行中，清除可能殘留的選子高亮
+    if (room.board !== prevRoomBoard || room.turn !== myColor || room.status !== 'playing') {
+      liveSelected = -1;
+      liveTargets = [];
+    }
+
+    // 6. 遠端／跨分頁落子動畫與音效補播（包含對手落子與觀戰者畫面）
+    const isRemoteNewMove = (
+      prevRoomIdForMoves === roomId &&
+      prevMovesLen !== null &&
+      moves.length === prevMovesLen + 1 &&
+      !sandboxState.active &&
+      lastLocalAnimatedMoveCount !== moves.length
+    );
+
+    // 7. 真實狀態切換連動（waiting->playing、finished->playing、playing->finished）
+    if (room.status === 'playing' && (prevRoomStatus === 'waiting' || prevRoomStatus === 'finished')) {
+      const wasRematch = prevRoomStatus === 'finished';
+      if (wasRematch && !verifyRematchReset(room)) {
+        roomConsistencyOk = false;
+        DebugLog.error('RULES', 'REMATCH_RESET_INCOMPLETE', '再來一局重置欄位不完整，進入唯讀保護');
+        $('consistencyText').textContent = '再來一局資料重置不完整，已鎖定畫面避免寫入異常狀態，請重新整理。';
+      } else {
+        replayState.step = null;
+        if (sandboxState.active) exitSandbox(true);
+        liveSelected = -1;
+        liveTargets = [];
+        $('overlay').classList.remove('on');
+        XiangqiSound.init(); XiangqiSound.move();
+        updateStatus(wasRematch ? '再來一局開打！雙方已互換紅黑。' : '對手已入座，對局開始！紅方先手。', 'hint');
+      }
+    } else if (room.status === 'finished' && prevRoomStatus === 'playing') {
+      if (sandboxState.active) exitSandbox(true);
+      liveSelected = -1;
+      liveTargets = [];
+      showResultModal(room, myColor);
+    }
+
+    // 8. 推演期間若真實盤面異動（落子或同意悔棋），顯示同步提示條但不覆蓋 sandboxState
+    if (sandboxState.active && room.status === 'playing') {
+      const diverged = room.board !== sandboxState.enteredBoardStr;
+      const syncBanner = $('sandboxSyncBanner');
+      syncBanner.classList.toggle('on', diverged);
+      if (diverged) {
+        const spanEl = syncBanner.querySelector('span');
+        if (spanEl) {
+          spanEl.textContent = room.turn === myColor
+            ? '對手已落子或盤面已更新（輪到你了），點擊右側按鈕可退出推演並同步最新盤面。'
+            : '真實對局盤面已更新，點擊右側按鈕可退出推演並同步最新盤面。';
+        }
+      }
+    } else {
+      $('sandboxSyncBanner').classList.remove('on');
+    }
+
+    prevRoomStatus = room.status;
+    prevRoomBoard = room.board;
+    prevRoomIdForMoves = roomId;
+    prevMovesLen = moves.length;
+    renderAll();
+
+    if (isRemoteNewMove) {
+      const lm = moves[moves.length - 1];
+      if (lm && Array.isArray(lm.from) && Array.isArray(lm.to)) {
+        const fSq = Xiangqi.sq(lm.from[0], lm.from[1]);
+        const tSq = Xiangqi.sq(lm.to[0], lm.to[1]);
+        renderer.animateMove(fSq, tSq, Xiangqi.charToPiece(lm.piece), 180);
+        if (lm.captured) XiangqiSound.capture(); else XiangqiSound.move();
+        if (room.status === 'playing') {
+          const decoded = Xiangqi.decodeBoard(room.board);
+          const nextSide = room.turn === 'red' ? Xiangqi.RED : Xiangqi.BLACK;
+          if (decoded && Xiangqi.inCheck(decoded, nextSide)) XiangqiSound.check();
+        }
+      }
+    }
+  }
+
+  function showResultModal(room, myColor) {
+    const winMap = { red: '紅方勝', black: '黑方勝', draw: '雙方和棋' };
+    const reasonMap = {
+      checkmate: '絕殺！',
+      stalemate: '困斃（無子可動）！',
+      timeout: '時間耗盡超時判負！',
+      resign: '對方認輸！',
+      draw: '雙方同意和棋！'
+    };
+    const title = winMap[room.winner] || '對局結束';
+    const desc = (reasonMap[room.winReason] || '') + (room.winner !== 'draw' ? ` ${sideLabel(room.winner)}獲勝。` : '');
+    $('overlayTitle').textContent = title;
+    $('overlayText').textContent = desc;
+    $('overlay').classList.add('on');
+    if (myColor === 'red' || myColor === 'black') {
+      if (room.winner === 'draw' || room.winner === myColor) XiangqiSound.win(); else XiangqiSound.lose();
+    } else {
+      XiangqiSound.win();
+    }
+  }
+
+  function renderPlayersAndPresence(room, myColor) {
+    const isRedOnline = room?.players?.red && livePresence[room.players.red] && Object.keys(livePresence[room.players.red]).length > 0;
+    const isBlackOnline = room?.players?.black && livePresence[room.players.black] && Object.keys(livePresence[room.players.black]).length > 0;
+
+    $('badgeRed').classList.toggle('me', myColor === 'red');
+    $('badgeBlack').classList.toggle('me', myColor === 'black');
+
+    const redEl = $('presenceRed');
+    redEl.textContent = !room?.players?.red ? '空席' : (isRedOnline ? '在線' : '離線');
+    redEl.className = 'p-state ' + (isRedOnline ? 'on' : 'off');
+
+    const blkEl = $('presenceBlack');
+    if (!room?.players?.black) {
+      blkEl.textContent = fb.isJoining() ? '入座連線中…' : '等待加入';
+      blkEl.className = 'p-state';
+    } else {
+      blkEl.textContent = isBlackOnline ? '在線' : '離線';
+      blkEl.className = 'p-state ' + (isBlackOnline ? 'on' : 'off');
+    }
+
+    const oppOffline = room && room.status === 'playing' && ((myColor === 'red' && !isBlackOnline) || (myColor === 'black' && !isRedOnline));
+    const localOffline = isConfigReady(FIREBASE_CONFIG) && !fb.isConnected();
+    const banner = $('offlineBanner');
+    if (localOffline) {
+      banner.classList.add('on');
+      $('offlineText').textContent = '目前與 Firebase 連線中斷（isTimeSynced = false），重連後將自動恢復時間同步。';
+    } else if (oppOffline) {
+      banner.classList.add('on');
+      $('offlineText').textContent = '對方目前處於離線狀態，等待重新連線…';
+    } else {
+      banner.classList.remove('on');
+    }
+  }
+
+  function renderClocks() {
+    const rBox = $('clockRedBox'), bBox = $('clockBlackBox');
+    if (!liveRoom) {
+      const tc = TIME_CONTROLS[selectedTimeKey] || TIME_CONTROLS['10+5'];
+      const isCd = tc.initialMs > 0;
+      const rTxt = fmtClock(tc.initialMs, isCd), bTxt = fmtClock(tc.initialMs, isCd);
+      const sig = `lobby|${rTxt}|${bTxt}|${tc.label}`;
+      if (sig !== lastClockDomSig) {
+        lastClockDomSig = sig;
+        $('timeRed').textContent = rTxt;
+        $('timeBlack').textContent = bTxt;
+        $('clockMeta').textContent = tc.label;
+        rBox.className = 'clock red';
+        bBox.className = 'clock black';
+      }
+      return;
+    }
+
+    const tc = liveRoom.timeControl || { initialMs: 0, incrementMs: 0 };
+    const isCd = tc.initialMs > 0;
+    const timers = liveRoom.timers || { redTimeMs: 0, blackTimeMs: 0, lastMoveAt: 0, paused: false };
+    let rMs = timers.redTimeMs || 0;
+    let bMs = timers.blackTimeMs || 0;
+    let elapsed = 0;
+
+    if (isCd && liveRoom.status === 'playing' && timers.paused !== true && typeof timers.lastMoveAt === 'number' && fb.isTimeSynced()) {
+      elapsed = Math.max(0, fb.syncedNow() - timers.lastMoveAt);
+      if (liveRoom.turn === 'red') rMs = Math.max(0, rMs - elapsed);
+      else bMs = Math.max(0, bMs - elapsed);
+    }
+
+    const rTxt = fmtClock(rMs, isCd);
+    const bTxt = fmtClock(bMs, isCd);
+    const metaTxt = isCd
+      ? `${Math.round(tc.initialMs / 60000)} 分鐘 + 每步 ${Math.round(tc.incrementMs / 1000)} 秒${timers.paused ? '（暫停中）' : ''}`
+      : '無計時（休閒模式）';
+
+    const running = isCd && liveRoom.status === 'playing' && timers.paused !== true;
+    const rActive = running && liveRoom.turn === 'red';
+    const bActive = running && liveRoom.turn === 'black';
+    const rLow = isCd && rMs > 0 && rMs < 30000;
+    const bLow = isCd && bMs > 0 && bMs < 30000;
+
+    const sig = `${rTxt}|${bTxt}|${metaTxt}|${rActive}|${bActive}|${rLow}|${bLow}`;
+    if (sig !== lastClockDomSig) {
+      lastClockDomSig = sig;
+      $('timeRed').textContent = rTxt;
+      $('timeBlack').textContent = bTxt;
+      $('clockMeta').textContent = metaTxt;
+      rBox.classList.toggle('active', rActive);
+      bBox.classList.toggle('active', bActive);
+      rBox.classList.toggle('low', rLow);
+      bBox.classList.toggle('low', bLow);
+    }
+
+    // 100ms 檢查本機超時仲裁（僅紅黑玩家、已校準、非暫停、2 秒節流）
+    const myColor = getMyColor();
+    const activeTurnMs = liveRoom.turn === 'red' ? rMs : bMs;
+    if (
+      (myColor === 'red' || myColor === 'black') &&
+      roomConsistencyOk &&
+      running &&
+      fb.isTimeSynced() &&
+      typeof timers.lastMoveAt === 'number' &&
+      activeTurnMs <= 0 &&
+      Date.now() - lastTimeoutAttemptAt >= 2000 &&
+      !fb.isTxBusy()
+    ) {
+      lastTimeoutAttemptAt = Date.now();
+      const storedMs = liveRoom.turn === 'red' ? timers.redTimeMs : timers.blackTimeMs;
+      const snap = fb.getSnapshotState();
+      DebugLog.warn('TIMER', 'TIMEOUT_TRIGGER', `偵測 ${liveRoom.turn} 倒數歸零，發起超時仲裁`, {
+        turn: liveRoom.turn,
+        localNow: Date.now(),
+        serverOffset: snap.serverOffset,
+        syncedNow: fb.syncedNow(),
+        lastMoveAt: timers.lastMoveAt,
+        storedMs,
+        elapsedMs: elapsed,
+        activeTurnMs
+      });
+      fb.runLoggedTx('CLAIM_TIMEOUT', `rooms/${fb.getRoomId()}`, TxReducers.claimTimeoutTx, () => ({
+        uid: fb.getUid(),
+        nowMs: fb.syncedNow()
+      }));
+    }
+  }
+
+  function renderCaptured(capObj) {
+    [['capRed', 1], ['capBlack', -1]].forEach(([elId, key]) => {
+      const el = $(elId), arr = capObj[String(key)] || [];
+      el.innerHTML = '';
+      if (!arr.length) { el.innerHTML = '<span class="cap-empty">—</span>'; return; }
+      arr.forEach((p) => {
+        const s = document.createElement('span');
+        s.className = `cap-piece ${p > 0 ? 'r' : 'b'}`;
+        s.textContent = Xiangqi.GLYPH[Xiangqi.typeOf(p)][p > 0 ? 0 : 1];
+        el.appendChild(s);
+      });
+    });
+  }
+
+  function renderMoveList(moves) {
+    const list = $('moveList');
+    list.innerHTML = '';
+    const canClick = liveRoom && liveRoom.status === 'finished' && !sandboxState.active;
+    const activeStep = replayState.step === null ? moves.length : replayState.step;
+
+    for (let i = 0; i < moves.length; i += 2) {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'move-row';
+      const noEl = document.createElement('span');
+      noEl.className = 'mv-no';
+      noEl.textContent = `${i / 2 + 1}.`;
+      rowEl.appendChild(noEl);
+
+      [moves[i], moves[i + 1]].forEach((mv, offset) => {
+        const span = document.createElement('span');
+        span.className = `mv ${offset === 0 ? 'red' : 'black'}${canClick && mv ? ' clickable' : ''}`;
+        if (mv) {
+          const stepIdx = i + offset + 1;
+          span.textContent = Xiangqi.formatDisplayNotation(mv.notation || '', useHalfwidth);
+          if (canClick && stepIdx === activeStep) span.classList.add('current');
+          if (canClick) {
+            span.addEventListener('click', () => jumpReplay(stepIdx));
+          }
+        }
+        rowEl.appendChild(span);
+      });
+      list.appendChild(rowEl);
+    }
+    list.scrollTop = list.scrollHeight;
+    $('moveCount').textContent = String(moves.length);
+  }
+
+  function renderReserveTray() {
+    const show = sandboxState.active && sandboxState.subMode === 'free';
+    $('reserveTray').classList.toggle('on', show);
+    if (!show) return;
+    const list = $('reserveList');
+    list.innerHTML = '';
+    if (!sandboxState.reserve.length) {
+      list.innerHTML = '<span class="cap-empty">尚無被移出棋子</span>';
+      return;
+    }
+    sandboxState.reserve.forEach((piece, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `reserve-piece ${piece > 0 ? 'r' : 'b'}${sandboxState.reserveIndex === idx ? ' selected' : ''}`;
+      btn.textContent = Xiangqi.GLYPH[Xiangqi.typeOf(piece)][piece > 0 ? 0 : 1];
+      btn.addEventListener('click', () => {
+        sandboxState.selected = -1;
+        sandboxState.targets = [];
+        sandboxState.reserveIndex = sandboxState.reserveIndex === idx ? -1 : idx;
+        XiangqiSound.init(); XiangqiSound.select();
+        renderAll();
+      });
+      list.appendChild(btn);
+    });
+  }
+
+  function renderRequestsAndActions(room, myColor, moves) {
+    const isPlayer = myColor === 'red' || myColor === 'black';
+    const isPlaying = room && room.status === 'playing';
+    const isFinished = room && room.status === 'finished';
+    const timedNeedSync = Boolean(room && (room.timeControl?.initialMs || 0) > 0 && !fb.isTimeSynced());
+    const locked = !roomConsistencyOk || timedNeedSync || fb.isTxBusy() || sandboxState.active;
+
+    const undoPend = room?.undoRequest?.status === 'pending';
+    const drawPend = room?.drawRequest?.status === 'pending';
+    const anyPend = undoPend || drawPend;
+
+    // 觀戰者唯讀隔離：隱藏所有改寫按鈕
+    const btnUndo = $('btnUndo'), btnDraw = $('btnDraw'), btnResign = $('btnResign');
+    const btnRematch = $('btnRematch'), btnOverlayRematch = $('btnOverlayRematch');
+
+    btnUndo.style.display = isPlayer && isPlaying ? '' : 'none';
+    btnDraw.style.display = isPlayer && isPlaying ? '' : 'none';
+    btnResign.style.display = isPlayer && isPlaying ? '' : 'none';
+
+    if (isPlayer && isPlaying) {
+      const minUndoMoves = room.turn !== myColor ? 1 : 2;
+      btnUndo.disabled = locked || anyPend || moves.length < minUndoMoves;
+      btnDraw.disabled = locked || anyPend;
+      btnResign.disabled = locked;
+    }
+
+    if (isPlayer && isFinished) {
+      const rm = room.rematchRequest || { red: false, black: false };
+      const iVoted = Boolean(rm[myColor]);
+      const votes = (rm.red ? 1 : 0) + (rm.black ? 1 : 0);
+      const label = iVoted ? `已確認再來一局 (${votes}/2，等待對方)` : `再來一局（互換紅黑 ${votes}/2）`;
+      btnRematch.style.display = '';
+      btnRematch.disabled = !roomConsistencyOk || fb.isTxBusy() || iVoted;
+      btnRematch.textContent = label;
+      btnOverlayRematch.style.display = '';
+      btnOverlayRematch.disabled = btnRematch.disabled;
+      btnOverlayRematch.textContent = iVoted ? `等待對方 (${votes}/2)` : '再來一局';
+    } else {
+      btnRematch.style.display = 'none';
+      btnOverlayRematch.style.display = 'none';
+    }
+
+    // 進行中請求橫幅
+    const reqBanner = $('reqBanner');
+    if (isPlayer && isPlaying && (undoPend || drawPend)) {
+      reqBanner.classList.add('on');
+      const req = undoPend ? room.undoRequest : room.drawRequest;
+      const isMeReq = req.by === myColor;
+      const typeLabel = undoPend ? '悔棋' : '提和';
+      let msg = '';
+      if (isMeReq) {
+        if (undoPend) {
+          const isPause1Step = room.timers?.paused === true;
+          const oppColor = myColor === 'red' ? 'black' : 'red';
+          const oppUid = room.players?.[oppColor];
+          const oppOn = oppUid && livePresence[oppUid] && Object.keys(livePresence[oppUid]).length > 0;
+          if (isPause1Step) {
+            msg = oppOn
+              ? '等待對手回應悔棋（計時已暫停，你可隨時取消）'
+              : '等待對手回應悔棋（計時已暫停）— 對手目前離線，建議取消請求';
+          } else {
+            msg = '等待對手回應悔棋（你的時鐘仍在倒數，可隨時取消）';
+          }
+        } else {
+          msg = '已向對方提出和棋請求，等待回應…';
+        }
+        $('btnReqAccept').style.display = 'none';
+        $('btnReqReject').style.display = 'none';
+        $('btnReqCancel').style.display = '';
+        $('btnReqCancel').disabled = !roomConsistencyOk || fb.isTxBusy();
+      } else {
+        msg = `對方請求${typeLabel}，是否同意？`;
+        $('btnReqAccept').style.display = '';
+        $('btnReqReject').style.display = '';
+        $('btnReqCancel').style.display = 'none';
+        $('btnReqAccept').disabled = !roomConsistencyOk || fb.isTxBusy() || (drawPend && timedNeedSync) || (undoPend && timedNeedSync && room.turn === req.by);
+        $('btnReqReject').disabled = !roomConsistencyOk || fb.isTxBusy();
+      }
+      $('reqBannerText').textContent = msg;
+    } else {
+      reqBanner.classList.remove('on');
+    }
+  }
+
+  function renderAll() {
+    const myColor = getMyColor();
+    const roomId = fb.getRoomId();
+    const moves = liveRoom ? Xiangqi.getSortedMoves(liveRoom) : [];
+
+    // 頂部與大廳切換
+    const inRoomView = Boolean(roomId);
+    $('lobbyBox').style.display = inRoomView ? 'none' : '';
+    $('roomInfoBox').style.display = inRoomView ? '' : 'none';
+    $('btnLeaveRoom').style.display = inRoomView ? '' : 'none';
+    if (inRoomView) {
+      $('roomCodeText').textContent = roomId;
+      const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${roomId}`;
+      $('inviteUrlInput').value = inviteUrl;
+      $('roleBadge').textContent = myColor === 'red' ? '你是紅方' : (myColor === 'black' ? '你是黑方' : '觀戰（唯讀）');
+      renderPlayersAndPresence(liveRoom, myColor);
+    } else {
+      $('roleBadge').textContent = '大廳';
+      $('offlineBanner').classList.remove('on');
+    }
+
+    $('consistencyBanner').classList.toggle('on', Boolean(liveRoom && !roomConsistencyOk));
+
+    // 決定畫布顯示來源（推演 > 覆盤 > 即時對局）
+    let displayBoard, displaySide, displaySelected, displayTargets, displayLastMove, displayCaptured;
+    const liveBoard = liveRoom ? (Xiangqi.decodeBoard(liveRoom.board) || Xiangqi.START) : Xiangqi.START;
+    const liveSide = liveRoom ? (liveRoom.turn === 'red' ? Xiangqi.RED : Xiangqi.BLACK) : Xiangqi.RED;
+    const liveCap = computeCapturedFromMoves(moves);
+
+    if (sandboxState.active) {
+      displayBoard = sandboxState.board;
+      displaySide = sandboxState.side;
+      displaySelected = sandboxState.selected;
+      displayTargets = sandboxState.targets;
+      displayLastMove = sandboxState.lastMove;
+      displayCaptured = sandboxState.captured;
+    } else if (liveRoom && liveRoom.status === 'finished' && replayState.step !== null) {
+      const rep = Xiangqi.replayMoves(moves, replayState.step);
+      displayBoard = rep.board;
+      displaySide = rep.turn;
+      displaySelected = -1;
+      displayTargets = [];
+      displayLastMove = rep.lastMove ? { from: rep.lastMove.from, to: rep.lastMove.to } : null;
+      displayCaptured = rep.captured;
+    } else {
+      displayBoard = liveBoard;
+      displaySide = liveSide;
+      displaySelected = liveSelected;
+      displayTargets = liveTargets;
+      displayLastMove = liveRoom?.lastMove
+        ? { from: Xiangqi.sq(liveRoom.lastMove.from[0], liveRoom.lastMove.from[1]), to: Xiangqi.sq(liveRoom.lastMove.to[0], liveRoom.lastMove.to[1]) }
+        : null;
+      displayCaptured = liveCap;
+    }
+
+    renderer.board = displayBoard;
+    renderer.selected = displaySelected;
+    renderer.targets = displayTargets;
+    renderer.lastMove = displayLastMove;
+    renderer.checkSq = Xiangqi.inCheck(displayBoard, displaySide) ? Xiangqi.findKing(displayBoard, displaySide) : -1;
+    renderer.setSandbox(sandboxState.active);
+    renderer.canvas.style.cursor = (renderer.hover >= 0 && displayBoard[renderer.hover] !== 0) ? 'pointer' : 'default';
+    renderer.requestRender();
+
+    // 回合燈號與狀態列
+    $('turnDot').className = `turn-dot ${displaySide === Xiangqi.RED ? 'red' : 'black'}`;
+    if (sandboxState.active) {
+      $('turnText').textContent = `${sandboxState.subMode === 'free' ? '自由擺子' : '推演'} · ${sideLabel(displaySide)}`;
+    } else if (liveRoom && liveRoom.status === 'finished') {
+      const stepCur = replayState.step === null ? moves.length : replayState.step;
+      $('turnText').textContent = replayState.step !== null ? `覆盤第 ${stepCur} 手` : '對局結束';
+    } else if (liveRoom && liveRoom.status === 'playing') {
+      const tag = myColor === 'spectator' ? '' : (liveRoom.turn === myColor ? '（輪到你）' : '（對手）');
+      $('turnText').textContent = `${sideLabel(displaySide)}走棋${tag}`;
+    } else if (liveRoom && liveRoom.status === 'waiting') {
+      $('turnText').textContent = '等待黑方入座';
+    } else {
+      $('turnText').textContent = '大廳待機';
+    }
+
+    // 系統提示優先度（僅在未進入推演、資料一致且處於房間內時，覆蓋 waiting / playing / finished 三種狀態）
+    if (!sandboxState.active && liveRoom && roomConsistencyOk) {
+      if (liveRoom.status === 'waiting') {
+        if (fb.isJoining()) {
+          updateStatus('正在為你入座黑方並啟動對局…', 'hint');
+        } else if (myColor === 'red') {
+          updateStatus('房間已就緒，複製邀請連結給對手即可開局。', 'hint');
+        } else {
+          updateStatus('等待黑方入座開局…', '');
+        }
+      } else if (liveRoom.status === 'playing') {
+        const needSync = (liveRoom.timeControl?.initialMs || 0) > 0 && !fb.isTimeSynced();
+        const repInfo = computeRepetitionAndIdle(moves);
+        if (needSync) {
+          updateStatus('同步伺服器時間中…', 'hint');
+        } else if (liveRoom.timers?.paused) {
+          updateStatus('等待回應悔棋（計時暫停中）', 'hint');
+        } else if (Xiangqi.inCheck(liveBoard, liveSide)) {
+          updateStatus(`${sideLabel(liveSide)}被將軍！${repInfo.curCount >= 3 ? '（局面已重複三次，可協商提和）' : ''}`, 'check');
+        } else if (repInfo.curCount >= 3) {
+          updateStatus('局面已重複三次（可協商提和）', 'hint');
+        } else if (repInfo.idle >= 120) {
+          updateStatus('已連續 120 手無吃子（可協商提和）', 'hint');
+        } else if (myColor === 'spectator') {
+          updateStatus('觀戰模式（唯讀），可開啟本機推演。', '');
+        } else {
+          updateStatus(liveRoom.turn === myColor ? '輪到你走棋。' : '等待對手思考落子…', '');
+        }
+      } else if (liveRoom.status === 'finished') {
+        const endSummary = formatEndgameSummary(liveRoom);
+        if (replayState.step !== null) {
+          updateStatus(`覆盤檢視第 ${replayState.step} / ${moves.length} 手 — ${endSummary}`, 'hint');
+        } else {
+          updateStatus(`${endSummary} — 可使用覆盤列檢視棋譜或開啟推演。`, 'over');
+        }
+      }
+    }
+
+    // 推演面板
+    $('sandboxBanner').classList.toggle('on', sandboxState.active);
+    $('btnSandbox').classList.toggle('teal', sandboxState.active);
+    $('btnSandbox').textContent = sandboxState.active ? '結束推演' : (liveRoom?.status === 'finished' && replayState.step !== null ? '從此局面推演' : '開啟推演');
+    $('btnSandboxTurn').style.display = (sandboxState.active && sandboxState.subMode === 'free') ? '' : 'none';
+    $('btnSandboxTurn').textContent = sandboxState.side === Xiangqi.RED ? '目前：輪紅走' : '目前：輪黑走';
+    $('btnSandboxRemove').style.display = (sandboxState.active && sandboxState.subMode === 'free') ? '' : 'none';
+    $('btnSandboxRemove').disabled = sandboxState.selected < 0;
+    $('btnSandboxStepBack').disabled = sandboxState.history.length === 0;
+    renderReserveTray();
+
+    // 覆盤列（僅 status === 'finished' 且非推演時顯示）
+    const showReplay = Boolean(liveRoom && liveRoom.status === 'finished' && !sandboxState.active);
+    $('replayBar').classList.toggle('on', showReplay);
+    if (showReplay) {
+      const cur = replayState.step === null ? moves.length : replayState.step;
+      $('replayStepText').textContent = `第 ${cur} / ${moves.length} 手`;
+      $('btnReplayFirst').disabled = moves.length === 0 || cur === 0;
+      $('btnReplayPrev').disabled = moves.length === 0 || cur === 0;
+      $('btnReplayNext').disabled = replayState.step === null || cur >= moves.length;
+      $('btnReplayLive').disabled = replayState.step === null;
+    }
+
+    renderRequestsAndActions(liveRoom, myColor, moves);
+    renderClocks();
+    renderCaptured(displayCaptured);
+    renderMoveList(moves);
+    renderDebugDrawer();
+  }
+
+  // ---------- 推演控制（模組 D） ----------
+  function pushSandboxHistory() {
+    sandboxState.history.push({
+      board: Int8Array.from(sandboxState.board),
+      side: sandboxState.side,
+      captured: cloneCaptured(sandboxState.captured),
+      lastMove: sandboxState.lastMove ? { ...sandboxState.lastMove } : null,
+      reserve: sandboxState.reserve.slice()
+    });
+  }
+
+  function enterSandbox() {
+    const moves = liveRoom ? Xiangqi.getSortedMoves(liveRoom) : [];
+    const fromStep = (liveRoom && liveRoom.status === 'finished' && replayState.step !== null) ? replayState.step : null;
+    replayState.step = null;
+    renderer.hover = -1;
+
+    if (fromStep !== null) {
+      const rep = Xiangqi.replayMoves(moves, fromStep);
+      sandboxState.originStep = fromStep;
+      sandboxState.originBoard = Int8Array.from(rep.board);
+      sandboxState.originSide = rep.turn;
+      sandboxState.originCaptured = cloneCaptured(rep.captured);
+      sandboxState.originLastMove = rep.lastMove ? { from: rep.lastMove.from, to: rep.lastMove.to } : null;
+    } else if (liveRoom) {
+      sandboxState.originStep = null;
+      sandboxState.originBoard = Int8Array.from(Xiangqi.decodeBoard(liveRoom.board) || Xiangqi.START);
+      sandboxState.originSide = liveRoom.turn === 'red' ? Xiangqi.RED : Xiangqi.BLACK;
+      sandboxState.originCaptured = computeCapturedFromMoves(moves);
+      sandboxState.originLastMove = liveRoom.lastMove
+        ? { from: Xiangqi.sq(liveRoom.lastMove.from[0], liveRoom.lastMove.from[1]), to: Xiangqi.sq(liveRoom.lastMove.to[0], liveRoom.lastMove.to[1]) }
+        : null;
+    } else {
+      sandboxState.originStep = null;
+      sandboxState.originBoard = Int8Array.from(Xiangqi.START);
+      sandboxState.originSide = Xiangqi.RED;
+      sandboxState.originCaptured = { 1: [], '-1': [] };
+      sandboxState.originLastMove = null;
+    }
+
+    sandboxState.active = true;
+    sandboxState.subMode = 'rules';
+    sandboxState.board = Int8Array.from(sandboxState.originBoard);
+    sandboxState.side = sandboxState.originSide;
+    sandboxState.captured = cloneCaptured(sandboxState.originCaptured);
+    sandboxState.lastMove = sandboxState.originLastMove ? { ...sandboxState.originLastMove } : null;
+    sandboxState.selected = -1;
+    sandboxState.targets = [];
+    sandboxState.reserve = [];
+    sandboxState.reserveIndex = -1;
+    sandboxState.history = [];
+    sandboxState.enteredMovesLen = moves.length;
+    sandboxState.enteredBoardStr = liveRoom ? liveRoom.board : Xiangqi.INITIAL_BOARD_STR;
+
+    $('sandboxSubModeSel').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.value === 'rules'));
+    DebugLog.info('SANDBOX', 'ENTER', `進入本機推演 (originStep=${fromStep ?? 'live'})`);
+    renderAll();
+    updateStatus(
+      fromStep !== null ? `已從第 ${fromStep} 手進入本機推演（依規輪流），不會影響原局。` : '已進入本機推演（依規輪流），不會影響真實對局。',
+      'sandbox'
+    );
+  }
+
+  function exitSandbox(silent = false) {
+    if (!sandboxState.active && silent) return;
+    sandboxState.active = false;
+    sandboxState.selected = -1;
+    sandboxState.targets = [];
+    sandboxState.reserveIndex = -1;
+    renderer.hover = -1;
+    $('sandboxSyncBanner').classList.remove('on');
+    if (!silent) DebugLog.info('SANDBOX', 'EXIT', '已退出本機推演');
+    renderAll();
+    if (!silent) updateStatus('已退出推演，回到目前局面。', '');
+  }
+
+  function switchSandboxSubMode(nextMode) {
+    if (!sandboxState.active || sandboxState.subMode === nextMode) return;
+    if (nextMode === 'rules') {
+      const check = Xiangqi.validateFreeSetupBoard(sandboxState.board, sandboxState.side);
+      if (!check.ok) {
+        DebugLog.warn('SANDBOX', 'SWITCH_BLOCKED', check.reason);
+        updateStatus(`無法切回依規輪流：${check.reason}`, 'check');
+        return;
+      }
+    }
+    sandboxState.subMode = nextMode;
+    sandboxState.selected = -1;
+    sandboxState.targets = [];
+    sandboxState.reserveIndex = -1;
+    renderer.hover = -1;
+    $('sandboxSubModeSel').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.value === nextMode));
+    DebugLog.info('SANDBOX', 'SUBMODE', `切換推演子模式至 ${nextMode}`);
+    renderAll();
+    if (nextMode === 'free') {
+      updateStatus('自由擺子模式：可隨意移動／移除棋子並切換先手。', 'sandbox');
+    } else if (Xiangqi.legalMoves(sandboxState.board, sandboxState.side).length === 0) {
+      updateStatus(Xiangqi.inCheck(sandboxState.board, sandboxState.side) ? '已切回依規輪流：當前局面已將死。' : '已切回依規輪流：當前局面已困斃。', 'over');
+    } else {
+      updateStatus('已切回依規輪流推演。', 'sandbox');
+    }
+  }
+
+  function handleSandboxPick(sqIdx) {
+    if (sandboxState.subMode === 'free') {
+      const clickedPiece = sandboxState.board[sqIdx];
+      if (sandboxState.reserveIndex >= 0) {
+        if (clickedPiece !== Xiangqi.EMPTY) { updateStatus('備用區棋子請放在空位上。', 'hint'); return; }
+        pushSandboxHistory();
+        const placed = sandboxState.reserve.splice(sandboxState.reserveIndex, 1)[0];
+        sandboxState.board[sqIdx] = placed;
+        removeOneCaptured(sandboxState.captured, placed);
+        sandboxState.reserveIndex = -1;
+        XiangqiSound.move();
+        renderAll();
+        return;
+      }
+      if (sandboxState.selected >= 0) {
+        if (sandboxState.selected === sqIdx) { sandboxState.selected = -1; renderAll(); return; }
+        pushSandboxHistory();
+        const moved = sandboxState.board[sandboxState.selected];
+        const displaced = sandboxState.board[sqIdx];
+        if (displaced !== Xiangqi.EMPTY) {
+          sandboxState.reserve.push(displaced);
+          sandboxState.captured[String(Xiangqi.sideOf(displaced))].push(displaced);
+        }
+        sandboxState.board[sqIdx] = moved;
+        sandboxState.board[sandboxState.selected] = Xiangqi.EMPTY;
+        sandboxState.lastMove = { from: sandboxState.selected, to: sqIdx };
+        sandboxState.selected = -1;
+        XiangqiSound.move();
+        renderAll();
+        return;
+      }
+      if (clickedPiece !== Xiangqi.EMPTY) {
+        sandboxState.selected = sqIdx;
+        XiangqiSound.select();
+        renderAll();
+      }
+      return;
+    }
+
+    const p = sandboxState.board[sqIdx];
+    if (sandboxState.selected >= 0 && sandboxState.targets.includes(sqIdx)) {
+      pushSandboxHistory();
+      const from = sandboxState.selected, piece = sandboxState.board[from], cap = sandboxState.board[sqIdx];
+      sandboxState.board[sqIdx] = piece;
+      sandboxState.board[from] = Xiangqi.EMPTY;
+      if (cap !== Xiangqi.EMPTY) sandboxState.captured[String(Xiangqi.sideOf(cap))].push(cap);
+      sandboxState.lastMove = { from, to: sqIdx };
+      sandboxState.selected = -1;
+      sandboxState.targets = [];
+      sandboxState.side = -sandboxState.side;
+      renderAll();
+      renderer.animateMove(from, sqIdx, piece, 180);
+      if (cap !== Xiangqi.EMPTY) XiangqiSound.capture(); else XiangqiSound.move();
+      if (Xiangqi.legalMoves(sandboxState.board, sandboxState.side).length === 0) {
+        updateStatus(Xiangqi.inCheck(sandboxState.board, sandboxState.side) ? '推演局面：絕殺！' : '推演局面：困斃！', 'over');
+      } else if (Xiangqi.inCheck(sandboxState.board, sandboxState.side)) {
+        XiangqiSound.check();
+        updateStatus(`推演局面：${sideLabel(sandboxState.side)}被將軍！`, 'check');
+      } else {
+        updateStatus('推演中（僅本機可見，不影響原局）。', 'sandbox');
+      }
+      return;
+    }
+    if (p !== Xiangqi.EMPTY && Xiangqi.sideOf(p) === sandboxState.side) {
+      sandboxState.selected = sqIdx;
+      const all = Xiangqi.legalMoves(sandboxState.board, sandboxState.side);
+      sandboxState.targets = all.filter((m) => Xiangqi.moveFrom(m) === sqIdx).map((m) => Xiangqi.moveTo(m));
+      XiangqiSound.select();
+      renderAll();
+      return;
+    }
+    if (sandboxState.selected >= 0) { sandboxState.selected = -1; sandboxState.targets = []; renderAll(); }
+  }
+
+  function jumpReplay(step) {
+    const moves = liveRoom ? Xiangqi.getSortedMoves(liveRoom) : [];
+    replayState.step = step >= moves.length ? null : Math.max(0, step);
+    renderer.hover = -1;
+    renderAll();
+  }
+
+  // ---------- 真實對局點擊落子 ----------
+  async function handleLivePick(sqIdx) {
+    if (!liveRoom || liveRoom.status !== 'playing') return;
+    if (!roomConsistencyOk) { logBlockedAction('room_inconsistent', { roomId: fb.getRoomId() }); return; }
+    if (fb.isTxBusy()) { logBlockedAction('tx_busy', { roomId: fb.getRoomId() }); return; }
+    const myColor = getMyColor();
+    if (myColor === 'spectator' || liveRoom.turn !== myColor) {
+      logBlockedAction(myColor === 'spectator' ? 'spectator_readonly' : 'not_my_turn', { myColor, turn: liveRoom.turn });
+      return;
+    }
+    if (needTimeSyncGuard(liveRoom)) {
+      logBlockedAction('time_not_synced', { isConnected: fb.isConnected(), isTimeSynced: fb.isTimeSynced() });
+      updateStatus('伺服器時間尚未同步完成，請稍候…', 'hint');
+      return;
+    }
+
+    const board = Xiangqi.decodeBoard(liveRoom.board);
+    const side = myColor === 'red' ? Xiangqi.RED : Xiangqi.BLACK;
+    if (!board) return;
+
+    if (liveSelected >= 0 && liveTargets.includes(sqIdx)) {
+      const from = liveSelected;
+      const piece = board[from];
+      const expectedLen = Xiangqi.getSortedMoves(liveRoom).length;
+      liveSelected = -1;
+      liveTargets = [];
+      renderAll();
+
+      const res = await fb.runLoggedTx(
+        'APPLY_MOVE',
+        `rooms/${fb.getRoomId()}`,
+        TxReducers.applyMoveTx,
+        () => ({
+          uid: fb.getUid(),
+          fromSq: from,
+          toSq: sqIdx,
+          expectedMovesLen: expectedLen,
+          nowMs: fb.syncedNow(),
+          ts: fb.serverTimestamp()
+        })
+      );
+      if (res.committed && res.meta !== 'timeout_before_move') {
+        lastLocalAnimatedMoveCount = expectedLen + 1;
+        renderer.animateMove(from, sqIdx, piece, 180);
+        if (board[sqIdx] !== Xiangqi.EMPTY) XiangqiSound.capture(); else XiangqiSound.move();
+        if (res.meta === 'moved' && res.snapshotVal) {
+          const nextBoard = Xiangqi.decodeBoard(res.snapshotVal.board);
+          const oppSide = res.snapshotVal.turn === 'red' ? Xiangqi.RED : Xiangqi.BLACK;
+          if (nextBoard && Xiangqi.inCheck(nextBoard, oppSide)) XiangqiSound.check();
+        }
+      } else if (res.committed && res.meta === 'timeout_before_move') {
+        updateStatus('落子時已逾時，系統已自動結算超時判負。', 'check');
+      } else if (res.error) {
+        updateStatus('落子失敗（權限或網路錯誤），正在重新同步最新盤面。', 'check');
+      } else {
+        updateStatus('盤面已更新或走法失效，請重新選子。', 'hint');
+      }
+      return;
+    }
+
+    const p = board[sqIdx];
+    if (p !== Xiangqi.EMPTY && Xiangqi.sideOf(p) === side) {
+      liveSelected = sqIdx;
+      liveTargets = Xiangqi.legalMoves(board, side).filter((m) => Xiangqi.moveFrom(m) === sqIdx).map((m) => Xiangqi.moveTo(m));
+      XiangqiSound.init(); XiangqiSound.select();
+      renderAll();
+      return;
+    }
+    if (liveSelected >= 0) { liveSelected = -1; liveTargets = []; renderAll(); }
+  }
+
+  function onBoardPick(sqIdx) {
+    if (sandboxState.active) handleSandboxPick(sqIdx);
+    else handleLivePick(sqIdx);
+  }
+
+  function canvasPoint(e) {
+    const rect = renderer.canvas.getBoundingClientRect();
+    const t = e.touches && e.touches[0] ? e.touches[0] : e;
+    return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+  }
+
+  function init() {
+    boardWrap = $('boardWrap');
+    renderer = new BoardRenderer($('board'));
+    renderer.resize(boardWrap.clientWidth, boardWrap.clientHeight);
+
+    const cv = renderer.canvas;
+    cv.addEventListener('mousedown', (e) => {
+      XiangqiSound.init();
+      const pt = canvasPoint(e);
+      const sqIdx = renderer.hitTest(pt.x, pt.y);
+      if (sqIdx >= 0) onBoardPick(sqIdx);
+    });
+    cv.addEventListener('mousemove', (e) => {
+      const pt = canvasPoint(e);
+      const next = renderer.hitTest(pt.x, pt.y);
+      if (next !== renderer.hover) {
+        renderer.hover = next;
+        cv.style.cursor = next >= 0 && renderer.board[next] !== 0 ? 'pointer' : 'default';
+        renderer.requestRender();
+      }
+    });
+    cv.addEventListener('mouseleave', () => {
+      if (renderer.hover !== -1) { renderer.hover = -1; cv.style.cursor = 'default'; renderer.requestRender(); }
+    });
+    cv.addEventListener('touchstart', (e) => {
+      XiangqiSound.init();
+      const pt = canvasPoint(e);
+      const sqIdx = renderer.hitTest(pt.x, pt.y);
+      if (sqIdx >= 0) { e.preventDefault(); onBoardPick(sqIdx); }
+    }, { passive: false });
+
+    // 時間制選擇
+    $('timeSel').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b || !b.dataset.value) return;
+      selectedTimeKey = b.dataset.value;
+      $('timeSel').querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+      renderClocks();
+    });
+
+    // 建立／加入／離開房間（模組 A）
+    $('btnCreateRoom').addEventListener('click', async () => {
+      if (!fb.getUid()) { updateStatus('匿名登入尚未完成，請稍候…', 'hint'); return; }
+      const res = await fb.createRoom(selectedTimeKey);
+      if (res.ok) {
+        history.replaceState(null, '', `?room=${res.roomId}`);
+        fb.subscribeRoom(res.roomId);
+        updateStatus(`已建立房間 ${res.roomId}，複製邀請連結傳給朋友即可開戰！`, 'hint');
+      } else {
+        updateStatus('建立房間失敗，請開啟除錯日誌確認原因。', 'check');
+      }
+    });
+
+    const doJoin = () => {
+      const code = $('roomInput').value.trim().toUpperCase();
+      if (!ROOM_ID_RE.test(code)) {
+        updateStatus('請輸入有效的 6 碼英數字房號（不含 0/O/1/I）。', 'check');
+        return;
+      }
+      if (!fb.getUid()) { updateStatus('匿名登入尚未完成，請稍候…', 'hint'); return; }
+      history.replaceState(null, '', `?room=${code}`);
+      fb.subscribeRoom(code);
+    };
+    $('btnJoinRoom').addEventListener('click', doJoin);
+    $('roomInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') doJoin(); });
+    $('btnLeaveRoom').addEventListener('click', () => fb.leaveRoom());
+
+    $('btnCopyLink').addEventListener('click', async () => {
+      const url = $('inviteUrlInput').value;
+      try {
+        await navigator.clipboard.writeText(url);
+        updateStatus('邀請連結已複製，可直接貼到 Discord！', 'hint');
+      } catch (_) {
+        $('inviteUrlInput').focus();
+        $('inviteUrlInput').select();
+        updateStatus('無法自動存取剪貼簿，已自動全選連結請按 Ctrl+C 複製。', 'hint');
+      }
+    });
+
+    // 推演控制（模組 D）
+    $('btnSandbox').addEventListener('click', () => { if (sandboxState.active) exitSandbox(false); else enterSandbox(); });
+    $('btnSandboxExit').addEventListener('click', () => exitSandbox(false));
+    $('btnSandboxSyncNow').addEventListener('click', () => exitSandbox(false));
+    $('sandboxSubModeSel').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (b && b.dataset.value) switchSandboxSubMode(b.dataset.value);
+    });
+    $('btnSandboxTurn').addEventListener('click', () => {
+      if (!sandboxState.active || sandboxState.subMode !== 'free') return;
+      pushSandboxHistory();
+      sandboxState.side = -sandboxState.side;
+      renderAll();
+    });
+    $('btnSandboxRemove').addEventListener('click', () => {
+      if (!sandboxState.active || sandboxState.subMode !== 'free' || sandboxState.selected < 0) return;
+      pushSandboxHistory();
+      const s = sandboxState.selected, p = sandboxState.board[s];
+      if (p !== Xiangqi.EMPTY) {
+        sandboxState.reserve.push(p);
+        sandboxState.captured[String(Xiangqi.sideOf(p))].push(p);
+      }
+      sandboxState.board[s] = Xiangqi.EMPTY;
+      sandboxState.selected = -1;
+      XiangqiSound.capture();
+      renderAll();
+    });
+    $('btnSandboxStepBack').addEventListener('click', () => {
+      if (!sandboxState.active || !sandboxState.history.length) return;
+      const prev = sandboxState.history.pop();
+      sandboxState.board = prev.board;
+      sandboxState.side = prev.side;
+      sandboxState.captured = prev.captured;
+      sandboxState.lastMove = prev.lastMove;
+      sandboxState.reserve = prev.reserve;
+      sandboxState.selected = -1;
+      sandboxState.targets = [];
+      sandboxState.reserveIndex = -1;
+      renderer.hover = -1;
+      renderAll();
+    });
+    $('btnSandboxReset').addEventListener('click', () => {
+      if (!sandboxState.active || !sandboxState.originBoard) return;
+      sandboxState.board = Int8Array.from(sandboxState.originBoard);
+      sandboxState.side = sandboxState.originSide;
+      sandboxState.captured = cloneCaptured(sandboxState.originCaptured);
+      sandboxState.lastMove = sandboxState.originLastMove ? { ...sandboxState.originLastMove } : null;
+      sandboxState.selected = -1;
+      sandboxState.targets = [];
+      sandboxState.reserve = [];
+      sandboxState.reserveIndex = -1;
+      sandboxState.history = [];
+      renderer.hover = -1;
+      renderAll();
+      updateStatus('推演盤面已重置回進入推演時的局面。', 'sandbox');
+    });
+
+    // 覆盤控制
+    $('btnReplayFirst').addEventListener('click', () => jumpReplay(0));
+    $('btnReplayPrev').addEventListener('click', () => {
+      const total = liveRoom ? Xiangqi.getSortedMoves(liveRoom).length : 0;
+      jumpReplay((replayState.step === null ? total : replayState.step) - 1);
+    });
+    $('btnReplayNext').addEventListener('click', () => {
+      const total = liveRoom ? Xiangqi.getSortedMoves(liveRoom).length : 0;
+      jumpReplay((replayState.step === null ? total : replayState.step) + 1);
+    });
+    $('btnReplayLive').addEventListener('click', () => {
+      const total = liveRoom ? Xiangqi.getSortedMoves(liveRoom).length : 0;
+      jumpReplay(total);
+    });
+
+    // 對局互動按鈕（模組 F）
+    $('btnUndo').addEventListener('click', () => {
+      if (!liveRoom) return;
+      if (needTimeSyncGuard(liveRoom)) {
+        updateStatus('伺服器時間尚未同步完成，請稍候…', 'hint');
+        return;
+      }
+      fb.runLoggedTx('REQUEST_UNDO', `rooms/${fb.getRoomId()}`, TxReducers.requestUndoTx, () => ({
+        uid: fb.getUid(), nowMs: fb.syncedNow(), ts: fb.serverTimestamp()
+      }));
+    });
+    $('btnDraw').addEventListener('click', () => {
+      if (!liveRoom) return;
+      if (needTimeSyncGuard(liveRoom)) {
+        logBlockedAction('time_not_synced_draw');
+        updateStatus('伺服器時間尚未同步完成，請稍候…', 'hint');
+        return;
+      }
+      fb.runLoggedTx('REQUEST_DRAW', `rooms/${fb.getRoomId()}`, TxReducers.requestDrawTx, () => ({
+        uid: fb.getUid()
+      }));
+    });
+    $('btnReqAccept').addEventListener('click', () => {
+      if (!liveRoom) return;
+      if (liveRoom.undoRequest?.status === 'pending') {
+        if (liveRoom.turn === liveRoom.undoRequest.by && needTimeSyncGuard(liveRoom)) {
+          updateStatus('伺服器時間尚未同步完成，請稍候…', 'hint');
+          return;
+        }
+        fb.runLoggedTx('ACCEPT_UNDO', `rooms/${fb.getRoomId()}`, TxReducers.acceptUndoTx, () => ({
+          uid: fb.getUid(), nowMs: fb.syncedNow(), ts: fb.serverTimestamp()
+        }));
+      } else if (liveRoom.drawRequest?.status === 'pending') {
+        if (needTimeSyncGuard(liveRoom)) {
+          updateStatus('伺服器時間尚未同步完成，請稍候…', 'hint');
+          return;
+        }
+        fb.runLoggedTx('ACCEPT_DRAW', `rooms/${fb.getRoomId()}`, TxReducers.acceptDrawTx, () => ({
+          uid: fb.getUid(), nowMs: fb.syncedNow()
+        }));
+      }
+    });
+    $('btnReqReject').addEventListener('click', () => {
+      if (!liveRoom) return;
+      if (liveRoom.undoRequest?.status === 'pending') {
+        fb.runLoggedTx('REJECT_UNDO', `rooms/${fb.getRoomId()}`, TxReducers.cancelOrRejectUndoTx, () => ({
+          uid: fb.getUid(), mode: 'reject', ts: fb.serverTimestamp()
+        }));
+      } else if (liveRoom.drawRequest?.status === 'pending') {
+        fb.runLoggedTx('REJECT_DRAW', `rooms/${fb.getRoomId()}`, TxReducers.cancelOrRejectDrawTx, () => ({
+          uid: fb.getUid(), mode: 'reject'
+        }));
+      }
+    });
+    $('btnReqCancel').addEventListener('click', () => {
+      if (!liveRoom) return;
+      if (liveRoom.undoRequest?.status === 'pending') {
+        fb.runLoggedTx('CANCEL_UNDO', `rooms/${fb.getRoomId()}`, TxReducers.cancelOrRejectUndoTx, () => ({
+          uid: fb.getUid(), mode: 'cancel', ts: fb.serverTimestamp()
+        }));
+      } else if (liveRoom.drawRequest?.status === 'pending') {
+        fb.runLoggedTx('CANCEL_DRAW', `rooms/${fb.getRoomId()}`, TxReducers.cancelOrRejectDrawTx, () => ({
+          uid: fb.getUid(), mode: 'cancel'
+        }));
+      }
+    });
+
+    $('btnResign').addEventListener('click', () => {
+      if (!liveRoom) return;
+      if (needTimeSyncGuard(liveRoom)) {
+        logBlockedAction('time_not_synced_resign_open');
+        updateStatus('伺服器時間尚未同步完成，請稍候…', 'hint');
+        return;
+      }
+      $('confirmOverlay').classList.add('on');
+    });
+    $('btnCancelResign').addEventListener('click', () => $('confirmOverlay').classList.remove('on'));
+    $('btnConfirmResign').addEventListener('click', () => {
+      $('confirmOverlay').classList.remove('on');
+      if (!liveRoom) return;
+      if (needTimeSyncGuard(liveRoom)) {
+        updateStatus('伺服器時間尚未同步完成，請稍候再確認認輸…', 'hint');
+        return;
+      }
+      fb.runLoggedTx('RESIGN', `rooms/${fb.getRoomId()}`, TxReducers.resignTx, () => ({
+        uid: fb.getUid(), nowMs: fb.syncedNow()
+      }));
+    });
+
+    const triggerRematch = async () => {
+      const res = await fb.runLoggedTx('REMATCH', `rooms/${fb.getRoomId()}`, TxReducers.rematchTx, () => ({
+        uid: fb.getUid(), ts: fb.serverTimestamp()
+      }));
+      if (res.error) updateStatus('再來一局操作遭遇競態或權限拒絕，正在同步最新房間狀態。', 'hint');
+    };
+    $('btnRematch').addEventListener('click', triggerRematch);
+    $('btnOverlayRematch').addEventListener('click', triggerRematch);
+    $('overlayClose').addEventListener('click', () => $('overlay').classList.remove('on'));
+
+    // 輔助控制
+    $('btnFlip').addEventListener('click', function () {
+      renderer.setFlipped(!renderer.flipped);
+      this.classList.toggle('active', renderer.flipped);
+    });
+    $('btnSound').addEventListener('click', function () {
+      XiangqiSound.enabled = !XiangqiSound.enabled;
+      this.classList.toggle('off', !XiangqiSound.enabled);
+      this.querySelector('span').textContent = XiangqiSound.enabled ? '音效開' : '音效關';
+      if (XiangqiSound.enabled) { XiangqiSound.init(); XiangqiSound.move(); }
+    });
+    $('btnNotationWidth').addEventListener('click', function () {
+      useHalfwidth = !useHalfwidth;
+      this.textContent = useHalfwidth ? '半形 2' : '全形 ２';
+      renderMoveList(liveRoom ? Xiangqi.getSortedMoves(liveRoom) : []);
+    });
+
+    // 除錯日誌抽屜控制（支援 ?debug=1 自動展開）
+    const toggleDrawer = (force) => {
+      const drawer = $('debugDrawer');
+      const next = typeof force === 'boolean' ? force : !drawer.classList.contains('on');
+      drawer.classList.toggle('on', next);
+      renderDebugDrawer();
+    };
+    $('btnDebugToggle').addEventListener('click', () => toggleDrawer());
+    $('btnDbgClose').addEventListener('click', () => toggleDrawer(false));
+    $('dbgLevelSel').addEventListener('change', renderDebugDrawer);
+    $('dbgModuleSel').addEventListener('change', renderDebugDrawer);
+    $('btnDbgDiag').addEventListener('click', () => {
+      runSelfDiagnostics(true);
+      renderDebugDrawer();
+    });
+    $('btnDbgClear').addEventListener('click', () => { DebugLog.clear(); renderDebugDrawer(); });
+    $('btnDbgCopy').addEventListener('click', async () => {
+      const txt = DebugLog.exportText(() => ({ ...fb.getSnapshotState(), myColor: getMyColor(), roomStatus: liveRoom?.status, diagnostics: runSelfDiagnostics(false) }));
+      try {
+        await navigator.clipboard.writeText(txt);
+        DebugLog.info('UI', 'DBG_COPY', '已複製除錯日誌至剪貼簿');
+      } catch (e) {
+        DebugLog.warn('UI', 'DBG_COPY_FAIL', '複製失敗，請改用下載 .log', e);
+      }
+    });
+    $('btnDbgDownload').addEventListener('click', () => {
+      const txt = DebugLog.exportText(() => ({ ...fb.getSnapshotState(), myColor: getMyColor(), roomStatus: liveRoom?.status, diagnostics: runSelfDiagnostics(false) }));
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `xiangqi-debug-${Date.now()}.log`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    DebugLog.subscribe(() => renderDebugDrawer());
+    if (new URLSearchParams(window.location.search).get('debug') === '1') toggleDrawer(true);
+
+    window.addEventListener('resize', () => renderer.resize(boardWrap.clientWidth, boardWrap.clientHeight));
+    setInterval(renderClocks, 100);
+
+    renderAll();
+    fb.boot();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+// === MODULE_END: APP_CONTROLLER ===
+</script>
+</body>
+</html>
